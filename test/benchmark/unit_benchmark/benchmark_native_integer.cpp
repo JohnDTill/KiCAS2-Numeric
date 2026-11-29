@@ -3,7 +3,9 @@
 
 #include "ki_cas_native_integer.h"
 #include "ki_cas_big_num_wrapper.h"
+#if SIZE_MAX > 0xFFFFFFFFULL
 #include <flint/ulong_extras.h>
+#endif
 
 using namespace KiCAS2;
 
@@ -17,11 +19,13 @@ TEST_CASE("ckd_sqrt") {
         REQUIRE(ans == root);
     };
 
+#if SIZE_MAX > 0xFFFFFFFFULL
     BENCHMARK_ADVANCED( "n_sqrt" )(Catch::Benchmark::Chronometer meter) {
         uint64_t ans;
         meter.measure([&](){ans = n_sqrt(square); return ans*ans*ans != square;});
         REQUIRE(ans == root);
     };
+#endif
 }
 
 TEST_CASE("ckd_cbrt") {
@@ -34,6 +38,7 @@ TEST_CASE("ckd_cbrt") {
         REQUIRE(ans == root);
     };
 
+#if SIZE_MAX > 0xFFFFFFFFULL
     BENCHMARK_ADVANCED( "n_cbrt" )(Catch::Benchmark::Chronometer meter) {
         uint64_t ans;
         meter.measure([&](){ans = n_cbrt(cube); return ans*ans*ans != cube;});
@@ -45,6 +50,7 @@ TEST_CASE("ckd_cbrt") {
         meter.measure([&](){ans = n_cbrt_binary_search(cube); return ans*ans*ans != cube;});
         REQUIRE(ans == root);
     };
+#endif
 }
 
 TEST_CASE("ckd_nrt") {
@@ -74,9 +80,11 @@ TEST_CASE("knownfit_pow") {
         REQUIRE(ans == 1977326743uLL);
     };
 
+#if SIZE_MAX > 0xFFFFFFFFULL
     BENCHMARK_ADVANCED( "n_pow" )(Catch::Benchmark::Chronometer meter) {
         uint64_t ans;
         meter.measure([&](){ans = n_pow(7, 11);});
         REQUIRE(ans == 1977326743uLL);
     };
+#endif
 }
