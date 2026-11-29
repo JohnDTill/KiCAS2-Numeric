@@ -2,6 +2,7 @@
 #define KI_CAS_NODE_TEMPLATE_H
 
 #include <stddef.h>
+#include <stdint.h>
 
 namespace KiCAS2 {
 
@@ -28,10 +29,10 @@ enum Type {
 
 /// Data which is common to all nodes
 struct Metadata {
-    size_t index;  /// Node numbering scheme which is unique for an instance
+    uint32_t index;  /// Node numbering scheme which is unique for an instance
     Type type;  /// Tag marking what the node stores
 
-    constexpr Metadata(size_t index, Type type) noexcept
+    constexpr Metadata(uint32_t index, Type type) noexcept
         : index(index), type(type) {}
 
     constexpr bool operator==(const Metadata& node) const noexcept {
