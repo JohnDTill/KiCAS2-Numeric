@@ -51,9 +51,15 @@ jobs:
 
           mkdir ${GITHUB_WORKSPACE}/vcpkg_binary_cache
 
-      - name: Apt dependencies
-        if: ${{ matrix.os == 'macos-latest' }}
-        run: brew install m4 autoconf automake libtool
+      - name: System dependencies
+        shell: bash
+        run: |
+          if [ "$RUNNER_OS" = "macOS" ]; then
+            brew install m4 autoconf autoconf-archive automake libtool
+          elif [ "$RUNNER_OS" = "Linux" ]; then
+            sudo apt-get update
+            sudo apt-get install -y autoconf autoconf-archive automake libtool
+          fi
 
       - name: Install vcpkg
         uses: lukka/run-vcpkg@v11
@@ -61,13 +67,13 @@ jobs:
           vcpkgJsonGlob: '${GITHUB_WORKSPACE}/vcpkg.json'
         env:
           VCPKG_DEFAULT_TRIPLET: ${{ matrix.triplet }}
-          VCPKG_DEFAULT_HOST_TRIPLET: ${{ matrix.triplet }}
+          VCPKG_DEFAULT_HOST_TRIPLET: ${{ matrix.arch == 'x86' && 'x64-windows-dynamic' || matrix.triplet }}
 
       - name: Cache vcpkg build
         uses: actions/cache@v5
         with:
           path: ${{ github.workspace }}/vcpkg_binary_cache
-          key: vcpkg-binaries-cache-${{ matrix.compiler }}-${{ matrix.triplet }}-${{ hashFiles('vcpkg.json') }}
+          key: vcpkg-binaries-cache-${{ matrix.compiler }}-${{ matrix.triplet }}-${{ hashFiles('vcpkg.json', 'vcpkg-configuration.json') }}
 
       - name: Configure
         shell: bash
@@ -77,20 +83,25 @@ jobs:
           VCPKG_BINARY_SOURCES: clear;files,${{ github.workspace }}/vcpkg_binary_cache,readwrite
         run: |
           CMAKE_FLAGS=()
+          HOST_TRIPLET="${{ matrix.triplet }}"
           if [ "${{ matrix.arch }}" = "x86" ]; then
             if [ "$RUNNER_OS" = "Windows" ]; then
               CMAKE_FLAGS+=("-A" "Win32")
+              HOST_TRIPLET="x64-windows-dynamic"
             else
               CMAKE_FLAGS+=("-D" "CMAKE_C_FLAGS=-m32" "-D" "CMAKE_CXX_FLAGS=-m32")
             fi
 
             CMAKE_FLAGS+=("-D" "CONFIRM_32BIT=ON")
           fi
+          if [ "${{ matrix.triplet }}" = "arm64-windows-dynamic" ]; then
+            CMAKE_FLAGS+=("-D" "VCPKG_INSTALL_OPTIONS=--allow-unsupported")
+          fi
 
           VCPKG_ROOT_POSIX=$(wslpath "${VCPKG_ROOT}" 2>/dev/null || echo "${VCPKG_ROOT}")
           cmake -D CMAKE_TOOLCHAIN_FILE=$VCPKG_ROOT_POSIX/scripts/buildsystems/vcpkg.cmake \
             -D VCPKG_TARGET_TRIPLET=${{ matrix.triplet }} \
-            -D VCPKG_HOST_TRIPLET=${{ matrix.triplet }} \
+            -D VCPKG_HOST_TRIPLET=$HOST_TRIPLET \
             -S . -B build_test "${CMAKE_FLAGS[@]}"
 
       - name: Build

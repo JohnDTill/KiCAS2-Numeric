@@ -3,6 +3,7 @@
 
 #include "ki_cas_native_integer.h"
 #include "ki_cas_big_num_wrapper.h"
+#include <flint/ulong_extras.h>
 
 using namespace KiCAS2;
 

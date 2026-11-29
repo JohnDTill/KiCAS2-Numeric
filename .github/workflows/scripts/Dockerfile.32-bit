@@ -5,6 +5,7 @@ RUN apt-get update && \
       cmake \
       g++ \
       pkg-config \
+      python3 \
       libflint-dev \
       # catch2 && \  # Old v2
       ca-certificates && \

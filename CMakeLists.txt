@@ -79,7 +79,7 @@ set(SRC_FILES
 
 add_custom_target(
     ki_cas_numeric_lib_codegen ALL
-    COMMAND python generate_constexpr_memoised_nodes.py
+    COMMAND python3 generate_constexpr_memoised_nodes.py
     WORKING_DIRECTORY ${META}
     COMMENT "Performing codegen"
 )
