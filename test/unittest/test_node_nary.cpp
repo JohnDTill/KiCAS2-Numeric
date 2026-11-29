@@ -34,13 +34,13 @@ static constexpr std::array<const Metadata*, 5> test_array_dup_sorted {
     _1, _1, _2, _2, _3 };
 
 template<Type type = TypeMatrixMul>
-NaryNodeOrderedKey orderedKey(std::span<const Metadata* const> kids) {
-    return NaryNodeOrderedKey(type, kids);
+NaryNodeKey orderedKey(std::span<const Metadata* const> kids) {
+    return NaryNodeKey{type, kids};
 }
 
 template<Type type = TypeScalarMul>
-NaryNodeUnorderedKey unorderedKey(std::span<const Metadata* const> kids, NodePool& pool) {
-    return NaryNodeUnorderedKey(type, kids, pool.scratchSpace());
+NaryNodeKey unorderedKey(std::span<const Metadata* const> kids) {
+    return NaryNodeKey{type, kids};
 }
 
 TEST_CASE( "N-ary equality ordered" ){
@@ -59,80 +59,68 @@ TEST_CASE( "N-ary equality ordered" ){
 
     #ifndef NDEBUG
     // Non n-ary type throws
-    REQUIRE_THROWS(orderedKey<TypeScalarPower>(test_array));
+    REQUIRE_THROWS(NaryHashOrdered{}(orderedKey<TypeScalarPower>(test_array)));
 
     // Commutative type throws
-    REQUIRE_THROWS(orderedKey<TypeScalarMul>(test_array));
+    REQUIRE_THROWS(NaryHashOrdered{}(orderedKey<TypeScalarMul>(test_array)));
     #endif
 }
 
 TEST_CASE( "N-ary equality unordered" ){
     NodePool p;
+    NaryEqualityUnordered eq(p.scratchSpace());
 
-    REQUIRE(NaryEqualityUnordered{}(
-        unorderedKey(test_array, p), unorderedKey(test_array, p)));
+    REQUIRE(eq(unorderedKey(test_array), unorderedKey(test_array)));
 
     // Results are equal despite order
-    REQUIRE(NaryEqualityUnordered{}(
-        unorderedKey(test_array, p), unorderedKey(test_array_flipped, p)));
-    REQUIRE(NaryHashUnordered{}(unorderedKey(test_array, p)) ==
-            NaryHashUnordered{}(unorderedKey(test_array_flipped, p)));
+    REQUIRE(eq(unorderedKey(test_array), unorderedKey(test_array_flipped)));
+    REQUIRE(NaryHashUnordered{}(unorderedKey(test_array)) ==
+            NaryHashUnordered{}(unorderedKey(test_array_flipped)));
 
     // Different contents are not equal
-    REQUIRE_FALSE(NaryEqualityUnordered{}(
-        unorderedKey(test_array, p), unorderedKey(test_array_incr, p)));
+    REQUIRE_FALSE(eq(unorderedKey(test_array), unorderedKey(test_array_incr)));
 
     // Different types are not equal
-    REQUIRE_FALSE(NaryEqualityUnordered{}(
-        unorderedKey(test_array, p), unorderedKey<TypeScalarAdd>(test_array, p)));
+    REQUIRE_FALSE(eq(unorderedKey(test_array), unorderedKey<TypeScalarAdd>(test_array)));
 
     // Different number of elements are not equal
-    REQUIRE_FALSE(NaryEqualityUnordered{}(
-        unorderedKey(test_array, p), unorderedKey(test_array_extra, p)));
+    REQUIRE_FALSE(eq(unorderedKey(test_array), unorderedKey(test_array_extra)));
 
     #ifndef NDEBUG
     // Precondition: no duplicates in lists
-    REQUIRE_THROWS(NaryEqualityUnordered{}(
-        unorderedKey(test_array, p), unorderedKey(test_array_dup, p)));
+    REQUIRE_THROWS(eq(unorderedKey(test_array), unorderedKey(test_array_dup)));
 
     // Non n-ary type throws
-    REQUIRE_THROWS(unorderedKey<TypeScalarPower>(test_array, p));
+    REQUIRE_THROWS(NaryHashUnordered{}(unorderedKey<TypeScalarPower>(test_array)));
 
     // Anti-commutative type throws
-    REQUIRE_THROWS(unorderedKey<TypeMatrixMul>(test_array, p));
+    REQUIRE_THROWS(NaryHashUnordered{}(unorderedKey<TypeMatrixMul>(test_array)));
     #endif
 }
 
 #ifdef SUPPORT_NONUNIQUE_UNSORTED
 TEST_CASE( "N-ary equality unordered non-unique" ){
     NodePool p;
+    NaryEqualityUnorderedNonunique eq(p.scratchSpace());
 
-    REQUIRE(NaryEqualityUnorderedNonunique{}(
-        unorderedKey(test_array, p), unorderedKey(test_array, p)));
+    REQUIRE(eq(unorderedKey(test_array), unorderedKey(test_array)));
 
     // Results are equal despite order
-    REQUIRE(NaryEqualityUnorderedNonunique{}(
-        unorderedKey(test_array, p), unorderedKey(test_array_flipped, p)));
+    REQUIRE(eq(unorderedKey(test_array), unorderedKey(test_array_flipped)));
 
     // Different contents are not equal
-    REQUIRE_FALSE(NaryEqualityUnorderedNonunique{}(
-        unorderedKey(test_array, p), unorderedKey(test_array_incr, p)));
+    REQUIRE_FALSE(eq(unorderedKey(test_array), unorderedKey(test_array_incr)));
 
     // Different types are not equal
-    REQUIRE_FALSE(NaryEqualityUnorderedNonunique{}(
-        unorderedKey(test_array, p), unorderedKey<TypeScalarAdd>(test_array, p)));
+    REQUIRE_FALSE(eq(unorderedKey(test_array), unorderedKey<TypeScalarAdd>(test_array)));
 
     // Different number of elements are not equal
-    REQUIRE_FALSE(NaryEqualityUnorderedNonunique{}(
-        unorderedKey(test_array, p), unorderedKey(test_array_extra, p)));
+    REQUIRE_FALSE(eq(unorderedKey(test_array), unorderedKey(test_array_extra)));
 
     // Duplicates are okay
-    REQUIRE_FALSE(NaryEqualityUnorderedNonunique{}(
-        unorderedKey(test_array, p), unorderedKey(test_array_dup, p)));
-    REQUIRE(NaryEqualityUnorderedNonunique{}(
-        unorderedKey(test_array_dup, p), unorderedKey(test_array_dup, p)));
-    REQUIRE(NaryEqualityUnorderedNonunique{}(
-        unorderedKey(test_array_dup, p), unorderedKey(test_array_dup_sorted, p)));
+    REQUIRE_FALSE(eq(unorderedKey(test_array), unorderedKey(test_array_dup)));
+    REQUIRE(eq(unorderedKey(test_array_dup), unorderedKey(test_array_dup)));
+    REQUIRE(eq(unorderedKey(test_array_dup), unorderedKey(test_array_dup_sorted)));
 }
 #endif
 

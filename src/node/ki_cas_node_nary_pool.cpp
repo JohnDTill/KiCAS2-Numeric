@@ -22,76 +22,29 @@ bool areArgsUnique(
 }
 #endif
 
-NaryNodeOrderedKey::NaryNodeOrderedKey(
-    Type type, std::span<const Metadata* const> kids) NOEXCEPT_IN_RELEASE
-    : type(type), kids(kids) {
-    ASSERT(isNaryOrdered(type));
-}
-
-NaryNodeUnorderedKey::NaryNodeUnorderedKey(
-    Type type,
-    std::span<const Metadata* const> kids,
-    std::vector<NodeScratchSpace>& scratch) NOEXCEPT_IN_RELEASE
-    : type(type), kids(kids), scratch(scratch) {
-    ASSERT(isNaryUnordered(type));
-}
-
-size_t NaryHashOrdered::operator()(NaryNodeOrderedKey a) const NOEXCEPT_IN_RELEASE {
-    ASSERT(isNaryOrdered(a.type));
-
-    size_t hash = std::hash<size_t>{}(a.type);
-    for(auto kid : a.kids){
-        hash = (hash << 7) ^ (hash >> 4);
-        hash ^= std::hash<const void*>{}(kid);
-    }
-
-    return hash;
-}
-
-bool NaryEqualityOrdered::operator()(
-    NaryNodeOrderedKey a, NaryNodeOrderedKey b) const NOEXCEPT_IN_RELEASE {
-    ASSERT(a.kids.size() >= 2);
-    ASSERT(b.kids.size() >= 2);
-
-    return a.type == b.type &&
-           a.kids[0] == b.kids[0] &&
-           a.kids[1] == b.kids[1] && std::equal(
-           a.kids.begin()+2, a.kids.end(), b.kids.begin()+2, b.kids.end());
-}
-
-size_t NaryHashUnordered::operator()(NaryNodeUnorderedKey a) const NOEXCEPT_IN_RELEASE {
-    ASSERT(isNaryUnordered(a.type));
-
-    size_t hash = a.type;
-    for(auto child : a.kids)
-        hash ^= ankerl::unordered_dense::hash<const void*>{}(child);
-
-    return hash;
-}
-
 bool NaryEqualityUnordered::operator()(
-    NaryNodeUnorderedKey a, NaryNodeUnorderedKey b) const NOEXCEPT_IN_RELEASE {
-    ASSERT(&a.scratch == &b.scratch);
-    ASSERT(areArgsUnique(a.kids, a.scratch));
-    ASSERT(areArgsUnique(b.kids, b.scratch));
+    NaryNodeKey a, NaryNodeKey b) const NOEXCEPT_IN_RELEASE {
+    auto& s = *scratch;
+    ASSERT(areArgsUnique(a.kids, s));
+    ASSERT(areArgsUnique(b.kids, s));
 
     if(a.type != b.type || a.kids.size() != b.kids.size()) return false;
-    for(auto kid : a.kids) a.scratch[kid->index].is_visited = true;
-    for(auto kid : b.kids) a.scratch[kid->index].is_visited = false;
-    for(auto kid : a.kids) if(a.scratch[kid->index].is_visited) return false;
+    for(auto kid : a.kids) s[kid->index].is_visited = true;
+    for(auto kid : b.kids) s[kid->index].is_visited = false;
+    for(auto kid : a.kids) if(s[kid->index].is_visited) return false;
     return true;
 }
 
 #ifdef SUPPORT_NONUNIQUE_UNSORTED
 bool NaryEqualityUnorderedNonunique::operator()(
-    NaryNodeUnorderedKey a, NaryNodeUnorderedKey b) const NOEXCEPT_IN_RELEASE {
-    ASSERT(&a.scratch == &b.scratch);
+    NaryNodeKey a, NaryNodeKey b) const NOEXCEPT_IN_RELEASE {
+    auto& s = *scratch;
 
     if(a.type != b.type || a.kids.size() != b.kids.size()) return false;
-    for(auto kid : a.kids) a.scratch[kid->index].count = 0;
-    for(auto kid : a.kids) a.scratch[kid->index].count++;
-    for(auto kid : b.kids) a.scratch[kid->index].count--;
-    for(auto kid : a.kids) if(a.scratch[kid->index].count != 0) return false;
+    for(auto kid : a.kids) s[kid->index].count = 0;
+    for(auto kid : a.kids) s[kid->index].count++;
+    for(auto kid : b.kids) s[kid->index].count--;
+    for(auto kid : a.kids) if(s[kid->index].count != 0) return false;
 
     return true;
 }

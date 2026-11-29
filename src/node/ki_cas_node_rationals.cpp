@@ -81,14 +81,14 @@ const Metadata& Rational::memoiseRational(NativeRational val, NodePool& pool) {
         if(is_positive) return Integer::memoiseIntPositive(val.num, pool);
         else return Integer::memoiseIntNegative(val.num, pool);
 
-    const auto& [it, inserted] = is_positive
-        ? pool.rational_manager.memoised_native_pos.insert({val, nullptr})
-        : pool.rational_manager.memoised_native_neg.insert({val, nullptr});
+    constexpr Type type = is_positive ? TypeRatNativePos : TypeRatNativeNeg;
+    auto& set = pool.rational_manager.memoised_native;
+    if(auto it = set.find(NativeRatKey{val, type}); it != set.end())
+        return **it;
 
-    if(inserted)  [[likely]]
-        it->second = &createRationalNoMemoise<is_positive>(val, pool);
-
-    return *it->second;
+    const NativeRationalNode& node = createRationalNoMemoise<is_positive>(val, pool);
+    set.emplace(&node);
+    return node;
 }
 template const Metadata& Rational::memoiseRational<true,true>(NativeRational val, NodePool& pool);
 template const Metadata& Rational::memoiseRational<false,true>(NativeRational val, NodePool& pool);
@@ -124,9 +124,10 @@ const Metadata& Rational::memoiseRat(__mpq_struct val, NodePool& pool) {
 
     if(std::abs(val._mp_num._mp_size) <= mp_limbs_in_u64 &&
         val._mp_den._mp_size <= mp_limbs_in_u64){
+        const bool is_pos = (val._mp_num._mp_size >= 0);
         const NativeRational nat(mpz_get_u64(val._mp_num), mpz_get_u64(val._mp_den));
         if(!make_copy) mpq_clear(&val);
-        return (val._mp_num._mp_size >= 0)
+        return is_pos
                    ? memoiseRational<true, false>(nat, pool)
                    : memoiseRational<false, false>(nat, pool);
     }
@@ -156,18 +157,15 @@ const BigRationalNode& Rational::memoiseRatNoReduce(__mpq_struct val, NodePool& 
            std::abs(val._mp_den._mp_size) > mp_limbs_in_u64);
     ASSERT(std::abs(val._mp_den._mp_size) != 1 || val._mp_den._mp_d[0] != 1);
 
-    const auto& [it, inserted] = pool.rational_manager.memoised.insert({&val, nullptr});
-    if(inserted) [[likely]] {
-        it->second = &createRat<make_copy>(val, pool);
-
-        // we didn't want to copy the big rat if it was already memoised,
-        // but now the old key is borrowed and liable to be freed
-        if(make_copy) it->first = &it->second->payload;
-    }else if(!make_copy){
-        // Free value since we are the owner
-        mpq_clear(&val);
+    auto& set = pool.rational_manager.memoised_big;
+    if(auto it = set.find(&val); it != set.end()){
+        if(!make_copy) mpq_clear(&val);
+        return **it;
     }
-    return *it->second;
+
+    const BigRationalNode& node = createRat<make_copy>(val, pool);
+    set.emplace(&node);
+    return node;
 }
 template const BigRationalNode& Rational::memoiseRatNoReduce<true>(__mpq_struct val, NodePool& pool);
 template const BigRationalNode& Rational::memoiseRatNoReduce<false>(__mpq_struct val, NodePool& pool);
@@ -185,11 +183,7 @@ const Metadata& Rational::memoiseRatNodeFromSamePoolWithOwnership(const NativeRa
     if(isStaticallyMemoised(node.payload)) [[likely]]
         return node;
 
-    const auto& [it, inserted] = is_positive
-         ? pool.rational_manager.memoised_native_pos.insert({node.payload, &node})
-         : pool.rational_manager.memoised_native_neg.insert({node.payload, &node});
-
-    return *it->second;
+    return **pool.rational_manager.memoised_native.emplace(&node).first;
 }
 template const Metadata& Rational::memoiseRatNodeFromSamePoolWithOwnership<true, false>(const NativeRationalNode& node, NodePool& pool);
 template const Metadata& Rational::memoiseRatNodeFromSamePoolWithOwnership<false, false>(const NativeRationalNode& node, NodePool& pool);
@@ -212,9 +206,7 @@ const Metadata& Rational::memoiseRatNodeFromSamePoolWithOwnership(const BigRatio
            node.payload._mp_den._mp_d[0] != 1);
     #endif
 
-    const auto& it = pool.rational_manager.memoised.insert({&node.payload, &node}).first;
-
-    return *it->second;
+    return **pool.rational_manager.memoised_big.emplace(&node).first;
 }
 template const Metadata& Rational::memoiseRatNodeFromSamePoolWithOwnership<true>(const BigRationalNode& node, NodePool& pool);
 template const Metadata& Rational::memoiseRatNodeFromSamePoolWithOwnership<false>(const BigRationalNode& node, NodePool& pool);

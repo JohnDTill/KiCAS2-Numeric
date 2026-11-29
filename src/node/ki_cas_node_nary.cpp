@@ -61,22 +61,29 @@ const NaryNode& Nary::memoiseNaryOrdered(std::span<const Metadata* const> kids, 
     ASSERT(isNaryOrdered(type));
     ASSERT(areKidsInPool(kids, pool));
 
-    const auto& [it, inserted] = pool.nary_manager.memoised_ordered.insert({
-        NaryNodeOrderedKey(type, kids), nullptr});
-    if(inserted) it->second = &createNary<type>(kids, pool);
-    return *it->second;
+    auto& set = pool.nary_manager.memoised_ordered;
+    if(auto it = set.find(NaryNodeKey{type, kids}); it != set.end())
+        return **it;
+
+    const NaryNode& node = createNary<type>(kids, pool);
+    set.emplace(&node);
+    return node;
 }
 
 template<Type type>
 const NaryNode& Nary::memoiseNaryUnordered(std::span<const Metadata* const> kids, NodePool& pool) {
     ASSERT(isNaryUnordered(type));
     ASSERT(areKidsInPool(kids, pool));
+    pool.scratchSpace();
     ASSERT(areArgsUnique(kids, pool.scratchSpace()));
 
-    const auto& [it, inserted] = pool.nary_manager.memoised_unordered.insert({
-        NaryNodeUnorderedKey(type, kids, pool.scratchSpace()), nullptr});
-    if(inserted) it->second = &createNary<type>(kids, pool);
-    return *it->second;
+    auto& set = pool.nary_manager.memoised_unordered;
+    if(auto it = set.find(NaryNodeKey{type, kids}); it != set.end())
+        return **it;
+
+    const NaryNode& node = createNary<type>(kids, pool);
+    set.emplace(&node);
+    return node;
 }
 
 template<Type type>
@@ -87,9 +94,7 @@ const NaryNode& Nary::memoiseNaryNodeFromSamePoolNoCopyOrdered(
     ASSERT(node.metadata.type == type);
     ASSERT(pool.containsNode(node));
 
-    const auto& [it, inserted] = pool.nary_manager.memoised_ordered.insert({
-        NaryNodeOrderedKey(type, node.kids()), &node});
-    return *it->second;
+    return **pool.nary_manager.memoised_ordered.emplace(&node).first;
 }
 
 template<Type type>
@@ -99,10 +104,9 @@ const NaryNode& Nary::memoiseNaryNodeFromSamePoolNoCopyUnordered(
     ASSERT(isNaryUnordered(type));
     ASSERT(node.metadata.type == type);
     ASSERT(pool.containsNode(node));
+    pool.scratchSpace();
 
-    const auto& [it, inserted] = pool.nary_manager.memoised_unordered.insert({
-        NaryNodeUnorderedKey(type, node.kids(), pool.scratchSpace()), &node});
-    return *it->second;
+    return **pool.nary_manager.memoised_unordered.emplace(&node).first;
 }
 
 #ifdef SUPPORT_NONUNIQUE_UNSORTED
@@ -110,13 +114,17 @@ template<Type type>
 const NaryNode& Nary::memoiseNaryUnorderedNonunique(std::span<const Metadata* const> kids, NodePool& pool) {
     ASSERT(isNaryUnordered(type));
     ASSERT(areKidsInPool(kids, pool));
+    pool.scratchSpace();
 
     // EVENTUALLY: shouldn't these be type restricted as appropriate, so you don't mix
     // up unique and non-unique canonicalisation for a type?
-    const auto& [it, inserted] = pool.nary_manager.memoised_unordered_nonunique.insert({
-        NaryNodeUnorderedKey(type, kids, pool.scratchSpace()), nullptr});
-    if(inserted) it->second = &createNary<type>(kids, pool);
-    return *it->second;
+    auto& set = pool.nary_manager.memoised_unordered_nonunique;
+    if(auto it = set.find(NaryNodeKey{type, kids}); it != set.end())
+        return **it;
+
+    const NaryNode& node = createNary<type>(kids, pool);
+    set.emplace(&node);
+    return node;
 }
 
 template<Type type>
@@ -126,10 +134,9 @@ const NaryNode& Nary::memoiseNaryNodeFromSamePoolNoCopyUnorderedNonunique(
     ASSERT(isNaryUnordered(type));
     ASSERT(node.metadata.type == type);
     ASSERT(pool.containsNode(node));
+    pool.scratchSpace();
 
-    const auto& [it, inserted] = pool.nary_manager.memoised_unordered_nonunique.insert({
-        NaryNodeUnorderedKey(type, node.kids(), pool.scratchSpace()), &node});
-    return *it->second;
+    return **pool.nary_manager.memoised_unordered_nonunique.emplace(&node).first;
 }
 
 #endif

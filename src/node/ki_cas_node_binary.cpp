@@ -21,10 +21,13 @@ template<Type type>
 const BinaryNode& Binary::memoiseBinary(const Metadata& lhs, const Metadata& rhs, NodePool& pool) {
     ASSERT(isBinary(type));
 
-    const auto& [it, inserted] = pool.binary_manager.memoised.insert({
-        BinaryNodeKey(type, lhs, rhs), nullptr});
-    if(inserted) it->second = &createBinary<type>(lhs, rhs, pool);
-    return *it->second;
+    auto& set = pool.binary_manager.memoised;
+    if(auto it = set.find(BinaryNodeKey(type, lhs, rhs)); it != set.end())
+        return **it;
+
+    const BinaryNode& node = createBinary<type>(lhs, rhs, pool);
+    set.emplace(&node);
+    return node;
 }
 
 template<Type type>
@@ -35,9 +38,7 @@ const BinaryNode& Binary::memoiseBinaryNodeFromSamePoolNoCopy(
     ASSERT(node.metadata.type == type);
     ASSERT(pool.containsNode(node));
 
-    const auto& [it, inserted] = pool.binary_manager.memoised.insert({
-        BinaryNodeKey(type, node.lhs, node.rhs), &node});
-    return *it->second;
+    return **pool.binary_manager.memoised.emplace(&node).first;
 }
 
 #include "ki_cas_constexpr_memoised_node_codegen_binary_instantiations.inc"

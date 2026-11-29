@@ -55,7 +55,7 @@ TEST_CASE("Memoise rational") {
             meter.measure([&](){
                 for(size_t i = RationalTestAccessor::staticMemoisedTermMax + 1; i <= RationalTestAccessor::staticMemoisedTermMax + 200; i++)
                     Rational::memoiseRationalPositive(NativeRational(i, 3), pool);
-                pool.rational_manager.memoised_native_pos.clear();
+                pool.rational_manager.memoised_native.clear();
             });
         };
     }
@@ -75,7 +75,7 @@ TEST_CASE("Memoise rational") {
                     payload[0] = i;
                     Rational::memoiseRatWithCopy(val, pool);
                 }
-                pool.rational_manager.memoised.clear();
+                pool.rational_manager.memoised_big.clear();
             });
         };
     }

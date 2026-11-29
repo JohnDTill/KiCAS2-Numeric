@@ -45,7 +45,7 @@ TEST_CASE("Memoise int") {
             meter.measure([&](){
                 for(uint64_t i = IntegerTestAccessor::staticMemoisedMax + 1; i <= IntegerTestAccessor::staticMemoisedMax + 200; i++)
                     Integer::memoiseIntPositive(i, pool);
-                pool.int_manager.memoised_native_pos.clear();
+                pool.int_manager.memoised_native.clear();
             });
         };
     }
