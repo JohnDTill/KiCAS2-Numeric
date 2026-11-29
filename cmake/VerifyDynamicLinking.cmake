@@ -1,0 +1,30 @@
+# Verifies that each specified library resolves to a dynamic library (for LGPL compliance).
+function(verify_dynamic_libraries)
+    set(multiValueArgs LIBS HINTS)
+    cmake_parse_arguments(ARG "" "" "${multiValueArgs}" ${ARGN})
+
+    foreach(lib_name IN LISTS ARG_LIBS)
+        unset(_resolved_lib CACHE)
+        find_library(_resolved_lib NAMES ${lib_name} lib${lib_name} HINTS ${ARG_HINTS})
+        if(NOT _resolved_lib)
+            message(FATAL_ERROR "Could not locate library '${lib_name}' to verify dynamic linkage.")
+        endif()
+
+        set(_is_dynamic FALSE)
+        if(_resolved_lib MATCHES "\\.(so(\\.[0-9]+)*|dylib|tbd|dll\\.a|dll)$")
+            set(_is_dynamic TRUE)
+        elseif(WIN32 AND _resolved_lib MATCHES "\\.lib$")
+            get_filename_component(_lib_dir "${_resolved_lib}" DIRECTORY)
+            file(GLOB _dlls "${_lib_dir}/../bin/*${lib_name}*.dll")
+            if(_dlls)
+                set(_is_dynamic TRUE)
+            endif()
+        endif()
+
+        if(NOT _is_dynamic)
+            message(FATAL_ERROR "Must dynamically link '${lib_name}' for LGPL compliance, but found static library: ${_resolved_lib}")
+        endif()
+
+        set(${lib_name}_DYNAMIC_LIBRARY "${_resolved_lib}" PARENT_SCOPE)
+    endforeach()
+endfunction()

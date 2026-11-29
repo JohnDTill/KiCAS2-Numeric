@@ -10,7 +10,7 @@ TEST_CASE( "GMP memory leak detection mechanism" ) {
     LEAK_CHECK_REQUIRE(isAllGmpMemoryFreed_resetIfNot());
 
     mpz_t gmp_int;
-    mpz_init_set_ui(gmp_int, 42);
+    mpz_init_set_u64(gmp_int, 42);
     LEAK_CHECK_REQUIRE_FALSE(isAllGmpMemoryFreed());
     mpz_clear(gmp_int);
     LEAK_CHECK_REQUIRE(isAllGmpMemoryFreed_resetIfNot());
@@ -48,7 +48,7 @@ TEST_CASE( "constants" ) {
 
 TEST_CASE( "mpz_neg_inplace" ) {
     mpz_t val;
-    mpz_init_set_ui(val, 42);
+    mpz_init_set_u64(val, 42);
     REQUIRE(mpz_get_si(val) == 42);
     mpz_neg_inplace(val);
     REQUIRE(mpz_get_si(val) == -42);
@@ -77,8 +77,6 @@ TEST_CASE( "mpz_is_neg" ) {
 }
 
 TEST_CASE( "fmpz_10_pow_ui" ) {
-    char buffer[256u] = { 0 };
-
     fmpz_t val;
     fmpz_10_pow_ui(val, 3);
     REQUIRE(fmpz_get_ui(val) == 1'000);
@@ -89,7 +87,7 @@ TEST_CASE( "fmpz_10_pow_ui" ) {
     fmpz_clear(val);
 
     fmpz_10_pow_ui(val, 30);
-    REQUIRE(fmpz_get_str(buffer, 10, val) == std::string("1000000000000000000000000000000"));
+    REQUIRE(fmpz_get_str(nullptr, 10, val) == std::string("1000000000000000000000000000000"));
     fmpz_clear(val);
 
     LEAK_CHECK_REQUIRE(isAllGmpMemoryFreed_resetIfNot());
@@ -133,14 +131,12 @@ TEST_CASE( "fmpz_sizeinbase10upperbound" ) {
 }
 
 TEST_CASE( "fmpq_abs_inplace" ) {
-    char buffer[256u] = { 0 };
-
     fmpq_t val;
     fmpz_init_set_si(fmpq_numref(val), -1);
     fmpz_init_set_ui(fmpq_denref(val), 4);
-    REQUIRE(std::string(fmpq_get_str(buffer, 10, val)) == "-1/4");
+    REQUIRE(std::string(fmpq_get_str(NULL, 10, val)) == "-1/4");
     fmpq_abs_inplace(val);
-    REQUIRE(std::string(fmpq_get_str(buffer, 10, val)) == "1/4");
+    REQUIRE(std::string(fmpq_get_str(NULL, 10, val)) == "1/4");
 
     fmpz_init_set_si(fmpq_numref(val), COEFF_MIN);
     fmpq_abs_inplace(val);
@@ -213,7 +209,7 @@ TEST_CASE( "write_big_int (mpz_t)" ) {
     mpz_t big_num;
 
     SECTION("Basic"){
-        mpz_init_set_ui(big_num, 42);
+        mpz_init_set_u64(big_num, 42);
         write_big_int(str, big_num);
         REQUIRE(str == "x + 42");
     }
@@ -617,4 +613,53 @@ TEST_CASE( "fmpq_from_scientific_str" ){
     }
 
     LEAK_CHECK_REQUIRE(isAllGmpMemoryFreed_resetIfNot());
+}
+
+TEST_CASE( "mpz_get_u64" ) {
+    __mpz_struct big_int;
+    static constexpr int LIMBS_PER_WORD = sizeof(uint64_t)/sizeof(mp_limb_t);
+
+    SECTION("0"){
+        mpz_init_set_u64(&big_int, 0);
+        REQUIRE(big_int._mp_size == 0);
+        REQUIRE(mpz_get_u64(big_int) == 0);
+    }
+
+    SECTION("1"){
+        mpz_init_set_u64(&big_int, 1);
+        REQUIRE(big_int._mp_size == 1);
+        REQUIRE(mpz_get_u64(big_int) == 1);
+    }
+
+    SECTION("-1"){
+        mpz_init_set_si(&big_int, -1);
+        REQUIRE(big_int._mp_size == -1);
+        REQUIRE(mpz_get_u64(big_int) == 1);
+    }
+
+    SECTION("U64_MAX"){
+        mpz_init2(&big_int, 64);
+        for(size_t i = 0; i < LIMBS_PER_WORD; i++)
+            big_int._mp_d[i] = std::numeric_limits<mp_limb_t>::max();
+        big_int._mp_size = LIMBS_PER_WORD;
+        REQUIRE(mpz_get_u64(big_int) == std::numeric_limits<uint64_t>::max());
+    }
+
+    SECTION("-U64_MAX"){
+        mpz_init2(&big_int, 64);
+        for(size_t i = 0; i < LIMBS_PER_WORD; i++)
+            big_int._mp_d[i] = std::numeric_limits<mp_limb_t>::max();
+        big_int._mp_size = -LIMBS_PER_WORD;
+        REQUIRE(mpz_get_u64(big_int) == std::numeric_limits<uint64_t>::max());
+    }
+
+    #ifndef NDEBUG
+    SECTION(">U64_MAX"){
+        mpz_init2(&big_int, 128);
+        big_int._mp_size = 2*LIMBS_PER_WORD;
+        REQUIRE_THROWS(mpz_get_u64(big_int));
+    }
+    #endif
+
+    mpz_clear(&big_int);
 }

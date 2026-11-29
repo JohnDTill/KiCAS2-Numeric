@@ -10,6 +10,7 @@
       "platform": "!windows | mingw"
     },
     "flint",
-    "catch2"
+    "catch2",
+    "unordered-dense"
   ]
 }
