@@ -92,10 +92,12 @@ TEST_CASE( "Range of dynamically memoised word integers" ) {
 }
 
 __mpz_struct makeBigInt(mp_limb_t low_word) {
+    constexpr int num_limbs = static_cast<int>(sizeof(uint64_t) / sizeof(mp_limb_t)) + 1;
     __mpz_struct val;
-    mpz_init2(&val, 2*(8*sizeof(mp_limb_t)));
-    val._mp_size = 2;
-    val._mp_d[1] = 1;
+    mpz_init2(&val, num_limbs * (8 * sizeof(mp_limb_t)));
+    val._mp_size = num_limbs;
+    for(int i = 1; i < num_limbs - 1; i++) val._mp_d[i] = 0;
+    val._mp_d[num_limbs - 1] = 1;
     val._mp_d[0] = low_word;
 
     return val;

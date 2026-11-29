@@ -56,10 +56,12 @@ TEST_CASE("Memoise int") {
 
     SECTION("Big int new"){
         BENCHMARK_ADVANCED( "Big int new" )(Catch::Benchmark::Chronometer meter) {
-            mp_limb_t payload[2] = {0, 1};
+            constexpr int num_limbs = static_cast<int>(sizeof(uint64_t) / sizeof(mp_limb_t)) + 1;
+            mp_limb_t payload[num_limbs] = {};
+            payload[num_limbs - 1] = 1;
             __mpz_struct val;
-            val._mp_alloc = 2;
-            val._mp_size = 2;
+            val._mp_alloc = num_limbs;
+            val._mp_size = num_limbs;
             val._mp_d = payload;
 
             meter.measure([&](){
@@ -88,10 +90,12 @@ TEST_CASE("Memoise int") {
     SECTION("Big int existing"){
         BENCHMARK_ADVANCED( "Big int existing" )(Catch::Benchmark::Chronometer meter) {
             NodePool pool;
-            mp_limb_t payload[2] = {0, 1};
+            constexpr int num_limbs = static_cast<int>(sizeof(uint64_t) / sizeof(mp_limb_t)) + 1;
+            mp_limb_t payload[num_limbs] = {};
+            payload[num_limbs - 1] = 1;
             __mpz_struct val;
-            val._mp_alloc = 2;
-            val._mp_size = 2;
+            val._mp_alloc = num_limbs;
+            val._mp_size = num_limbs;
             val._mp_d = payload;
 
             for(size_t i = 0; i <= 200; i++){

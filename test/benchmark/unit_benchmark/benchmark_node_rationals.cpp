@@ -67,10 +67,12 @@ TEST_CASE("Memoise rational") {
     SECTION("Big num new"){
         BENCHMARK_ADVANCED( "Big num new" )(Catch::Benchmark::Chronometer meter) {
             NodePool pool;
-            mp_limb_t payload[2] = {0, 1};
+            constexpr int num_limbs = static_cast<int>(sizeof(uint64_t) / sizeof(mp_limb_t)) + 1;
+            mp_limb_t payload[num_limbs] = {};
+            payload[num_limbs - 1] = 1;
             __mpq_struct val;
-            val._mp_num._mp_alloc = 2;
-            val._mp_num._mp_size = 2;
+            val._mp_num._mp_alloc = num_limbs;
+            val._mp_num._mp_size = num_limbs;
             val._mp_num._mp_d = payload;
             mpz_init_set_u64(&val._mp_den, 3);
 
@@ -100,10 +102,12 @@ TEST_CASE("Memoise rational") {
     SECTION("Big num existing"){
         BENCHMARK_ADVANCED( "Big num existing" )(Catch::Benchmark::Chronometer meter) {
             NodePool pool;
-            mp_limb_t payload[2] = {0, 1};
+            constexpr int num_limbs = static_cast<int>(sizeof(uint64_t) / sizeof(mp_limb_t)) + 1;
+            mp_limb_t payload[num_limbs] = {};
+            payload[num_limbs - 1] = 1;
             __mpq_struct val;
-            val._mp_num._mp_alloc = 2;
-            val._mp_num._mp_size = 2;
+            val._mp_num._mp_alloc = num_limbs;
+            val._mp_num._mp_size = num_limbs;
             val._mp_num._mp_d = payload;
             mpz_init_set_u64(&val._mp_den, 3);
 

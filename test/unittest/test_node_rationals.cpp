@@ -60,11 +60,13 @@ static const NativeRational rat(uint64_t num, uint64_t den) {
 }
 
 static const auto getRatWithBigDenominator(mp_limb_t low = 0) {
+    constexpr int num_limbs = static_cast<int>(sizeof(uint64_t) / sizeof(mp_limb_t)) + 1;
     __mpq_struct val;
     mpz_init_set_u64(mpq_numref(&val), 1);
-    mpz_init2(mpq_denref(&val), 16*sizeof(mp_limb_t));
-    mpq_denref(&val)->_mp_size = 2;
-    mpq_denref(&val)->_mp_d[1] = 1;
+    mpz_init2(mpq_denref(&val), num_limbs * (8 * sizeof(mp_limb_t)));
+    mpq_denref(&val)->_mp_size = num_limbs;
+    for(int i = 1; i < num_limbs - 1; i++) mpq_denref(&val)->_mp_d[i] = 0;
+    mpq_denref(&val)->_mp_d[num_limbs - 1] = 1;
     mpq_denref(&val)->_mp_d[0] = low;
 
     return val;
@@ -322,11 +324,13 @@ TEST_CASE( "memoiseRatNodeFromSamePoolWithOwnership... - different pool" ) {
 #endif
 
 static const auto getRatWithBigNumerator(mp_limb_t low = 0) {
+    constexpr int num_limbs = static_cast<int>(sizeof(uint64_t) / sizeof(mp_limb_t)) + 1;
     __mpq_struct val;
     mpz_init_set_u64(mpq_denref(&val), 1);
-    mpz_init2(mpq_numref(&val), 16*sizeof(mp_limb_t));
-    mpq_numref(&val)->_mp_size = 2;
-    mpq_numref(&val)->_mp_d[1] = 1;
+    mpz_init2(mpq_numref(&val), num_limbs * (8 * sizeof(mp_limb_t)));
+    mpq_numref(&val)->_mp_size = num_limbs;
+    for(int i = 1; i < num_limbs - 1; i++) mpq_numref(&val)->_mp_d[i] = 0;
+    mpq_numref(&val)->_mp_d[num_limbs - 1] = 1;
     mpq_numref(&val)->_mp_d[0] = low;
 
     return val;

@@ -51,7 +51,11 @@ bool ckd_sqrt(uint64_t* result, uint64_t arg) noexcept {
 
 bool ckd_cbrt(uint64_t* result, uint64_t arg) noexcept {
     // Adequate precision confirmed for 64-bit numbers, see tests
-    *result = n_cbrt(arg);
+    if constexpr (sizeof(ulong) >= sizeof(uint64_t)) {
+        *result = n_cbrt(arg);
+    } else {
+        *result = static_cast<uint64_t>(std::cbrt(static_cast<double>(arg)) + 0.5);
+    }
     return (*result) * (*result) * (*result) != arg;
 }
 
@@ -102,7 +106,17 @@ uint64_t knownfit_pow(uint64_t base, uint64_t power) noexcept {
     assert(overflow == false);
     return result;
     #else
-    return n_pow(base, power);
+    if constexpr (sizeof(ulong) >= sizeof(uint64_t)) {
+        return n_pow(base, power);
+    } else {
+        uint64_t result = 1;
+        while (power > 0) {
+            if (power & 1) result *= base;
+            power >>= 1;
+            if (power > 0) base *= base;
+        }
+        return result;
+    }
     #endif
 }
 
