@@ -3,10 +3,6 @@
 
 namespace KiCAS2 {
 
-#ifndef PRIVATE
-#define PRIVATE private
-#endif
-
 #ifndef NDEBUG
 #define ASSERT(x) if(!(x)) throw("KiCAS assertion failed");
 #define DEBUG_ONLY(x) x

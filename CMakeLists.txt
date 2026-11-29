@@ -14,43 +14,83 @@ pkg_check_modules(gmp REQUIRED IMPORTED_TARGET gmp mpfr)
 find_package(Threads REQUIRED)
 
 set(INC ${CMAKE_CURRENT_SOURCE_DIR}/include)
+set(META ${CMAKE_CURRENT_SOURCE_DIR}/meta)
 set(SRC ${CMAKE_CURRENT_SOURCE_DIR}/src)
 
 include_directories(${INC})
 include_directories(${SRC})
 include_directories(${SRC}/external)
+include_directories(${SRC}/generated)
+include_directories(${INC}/node)
+include_directories(${SRC}/node)
+include_directories(${INC}/numeric)
+include_directories(${INC}/printing)
+include_directories(${INC}/symbolic)
+include_directories(${SRC}/symbolic)
 
 set(SRC_FILES
     ${SRC}/arch_macros.h
-    ${SRC}/ki_cas_big_num_wrapper.cpp
-    ${INC}/ki_cas_big_num_wrapper.h
-    ${SRC}/ki_cas_kmpz.cpp
-    ${INC}/ki_cas_kmpz.h
-    ${SRC}/ki_cas_native_float.cpp
-    ${INC}/ki_cas_native_float.h
-    ${SRC}/ki_cas_native_integer.cpp
-    ${INC}/ki_cas_native_integer.h
-    ${SRC}/ki_cas_native_rational.cpp
-    ${INC}/ki_cas_native_rational.h
+    ${SRC}/node/ki_cas_node_binary.cpp
+    ${INC}/node/ki_cas_node_binary.h
+    ${SRC}/node/ki_cas_node_binary_pool.cpp
+    ${SRC}/node/ki_cas_node_binary_pool.h
+    ${SRC}/node/ki_cas_node_floats.cpp
+    ${INC}/node/ki_cas_node_floats.h
+    ${SRC}/node/ki_cas_node_integers.cpp
+    ${INC}/node/ki_cas_node_integers.h
+    ${SRC}/node/ki_cas_node_integers_pool.cpp
+    ${SRC}/node/ki_cas_node_integers_pool.h
+    ${SRC}/node/ki_cas_node_nary.cpp
+    ${INC}/node/ki_cas_node_nary.h
+    ${SRC}/node/ki_cas_node_nary_pool.cpp
+    ${SRC}/node/ki_cas_node_nary_pool.h
+    ${SRC}/node/ki_cas_node_pool.cpp
+    ${SRC}/node/ki_cas_node_pool.h
+    ${SRC}/node/ki_cas_node_set.h
+    ${SRC}/node/ki_cas_node_rationals.cpp
+    ${INC}/node/ki_cas_node_rationals.h
+    ${SRC}/node/ki_cas_node_rationals_pool.cpp
+    ${SRC}/node/ki_cas_node_rationals_pool.h
+    ${SRC}/node/ki_cas_node_scratch_space.h
+    ${SRC}/node/ki_cas_node_stack.cpp
+    ${SRC}/node/ki_cas_node_stack.h
+    ${SRC}/node/ki_cas_node_symbol.cpp
+    ${INC}/node/ki_cas_node_symbol.h
+    ${INC}/node/ki_cas_node_template.h
+    ${SRC}/node/ki_cas_node_unary.cpp
+    ${INC}/node/ki_cas_node_unary.h
+    ${SRC}/node/ki_cas_node_unary_pool.cpp
+    ${SRC}/node/ki_cas_node_unary_pool.h
+    ${SRC}/numeric/ki_cas_big_num_wrapper.cpp
+    ${INC}/numeric/ki_cas_big_num_wrapper.h
+    ${SRC}/numeric/ki_cas_native_float.cpp
+    ${INC}/numeric/ki_cas_native_float.h
+    ${SRC}/numeric/ki_cas_native_integer.cpp
+    ${INC}/numeric/ki_cas_native_integer.h
+    ${SRC}/numeric/ki_cas_native_rational.cpp
+    ${INC}/numeric/ki_cas_native_rational.h
+    ${SRC}/printing/ki_cas_printer.cpp
+    ${INC}/printing/ki_cas_printer.h
+    ${SRC}/symbolic/ki_cas_boolean_algebra.cpp
+    ${INC}/symbolic/ki_cas_boolean_algebra.h
     ${SRC}/ki_cas_test_hooks.h
     ${INC}/ki_cas_typesetting_flags.h
 )
 
-add_library(ki_cas_numeric_lib SHARED ${SRC_FILES})
+add_custom_target(
+    ki_cas_numeric_lib_codegen ALL
+    COMMAND python3 generate_constexpr_memoised_nodes.py
+    WORKING_DIRECTORY ${META}
+    COMMENT "Performing codegen"
+)
 
-foreach(X Flint::flint gmp mpfr)
-    add_library(${X} SHARED IMPORTED)
-    get_target_property(is_shared ${X} TYPE)
-    if(NOT is_shared STREQUAL "SHARED_LIBRARY")
-        message(FATAL_ERROR "Must dynamically link ${X} for LGPL compliance with permissive licenses")
-    endif()
-endforeach()
-target_link_libraries(ki_cas_numeric_lib PUBLIC PkgConfig::gmp flint)
+add_library(ki_cas_numeric_lib STATIC ${SRC_FILES})
+add_dependencies(ki_cas_numeric_lib ki_cas_numeric_lib_codegen)
+
+include(${CMAKE_CURRENT_SOURCE_DIR}/cmake/VerifyDynamicLinking.cmake)
+verify_dynamic_libraries(LIBS flint gmp mpfr HINTS ${gmp_LIBRARY_DIRS} "${FLINT_ROOT}/lib")
+target_link_libraries(ki_cas_numeric_lib PUBLIC PkgConfig::gmp "${flint_DYNAMIC_LIBRARY}")
 target_link_libraries(ki_cas_numeric_lib PRIVATE Threads::Threads)
-
-set_target_properties(ki_cas_numeric_lib PROPERTIES VERSION ${PROJECT_VERSION})
-set_target_properties(ki_cas_numeric_lib PROPERTIES SOVERSION ${PROJECT_VERSION_MAJOR})
-set_target_properties(ki_cas_numeric_lib PROPERTIES WINDOWS_EXPORT_ALL_SYMBOLS ON)
 
 add_library(KiCAS2::Numeric ALIAS ki_cas_numeric_lib)
 target_include_directories(ki_cas_numeric_lib
@@ -63,6 +103,8 @@ target_include_directories(ki_cas_numeric_lib
 if(PROJECT_IS_TOP_LEVEL)
 find_package(Catch2 CONFIG REQUIRED)
 
+ADD_DEFINITIONS(-DSUPPORT_NONUNIQUE_UNSORTED)
+
 ADD_DEFINITIONS(-DTEST_GMP_LEAKS)
 OPTION(DO_NOT_TEST_GMP_LEAKS OFF)
 IF(${DO_NOT_TEST_GMP_LEAKS})
@@ -74,19 +116,23 @@ IF(${CONFIRM_32BIT})
     ADD_DEFINITIONS(-DCONFIRM_32BIT_COMPILATION)
 ENDIF(${CONFIRM_32BIT})
 
-OPTION(IS_BIG_ENDIAN OFF)
-IF(${IS_BIG_ENDIAN})
-    ADD_DEFINITIONS(-DIS_BIG_ENDIAN)
-ENDIF(${IS_BIG_ENDIAN})
-
 enable_testing()
 add_executable(Tests
     test/unittest/test_big_num_wrapper.cpp
     test/unittest/test_native_float.cpp
     test/unittest/test_native_integer.cpp
     test/unittest/test_native_rational.cpp
-    test/unittest/test_kmpz.cpp)
-target_compile_definitions(Tests PRIVATE PRIVATE=public)
+    test/unittest/test_node_constants.cpp
+    test/unittest/test_node_floats.cpp
+    test/unittest/test_node_integers.cpp
+    test/unittest/test_node_rationals.cpp
+    test/unittest/test_node_unary.cpp
+    test/unittest/test_node_binary.cpp
+    test/unittest/test_node_nary.cpp
+    test/unittest/test_printer.cpp
+    test/unittest/test_boolean_algebra.cpp
+)
+target_compile_definitions(Tests PRIVATE TEST_BUILD)
 target_include_directories(Tests PUBLIC src)
 target_link_libraries(Tests PRIVATE ki_cas_numeric_lib Catch2::Catch2WithMain)
 add_test(NAME Tests COMMAND Tests)
@@ -96,9 +142,15 @@ add_executable(Benchmarks
     test/benchmark/unit_benchmark/benchmark_big_num_wrapper.cpp
     test/benchmark/unit_benchmark/benchmark_native_integer.cpp
     test/benchmark/unit_benchmark/benchmark_native_rational.cpp
-    test/benchmark/unit_benchmark/benchmark_kmpz.cpp
+    test/benchmark/unit_benchmark/benchmark_node_floats.cpp
+    test/benchmark/unit_benchmark/benchmark_node_integers.cpp
+    test/benchmark/unit_benchmark/benchmark_node_rationals.cpp
+    test/benchmark/unit_benchmark/benchmark_node_unary.cpp
+    test/benchmark/unit_benchmark/benchmark_node_binary.cpp
+    test/benchmark/unit_benchmark/benchmark_node_nary.cpp
+    test/benchmark/unit_benchmark/benchmark_printer.cpp
 )
-target_compile_definitions(Benchmarks PRIVATE PRIVATE=public)
+target_compile_definitions(Benchmarks PRIVATE TEST_BUILD)
 set_property(TARGET Benchmarks PROPERTY INTERPROCEDURAL_OPTIMIZATION OFF)
 target_include_directories(Benchmarks PUBLIC src)
 target_link_libraries(Benchmarks PRIVATE ki_cas_numeric_lib Catch2::Catch2WithMain)

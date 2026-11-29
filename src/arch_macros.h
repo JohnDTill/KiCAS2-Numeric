@@ -1,6 +1,9 @@
 #ifndef ARCH_MACROS_H
 #define ARCH_MACROS_H
 
+#include <cstddef>
+#include <cstdint>
+
 namespace KiCAS2 {
 
 #if defined(Word64)
@@ -10,11 +13,7 @@ namespace KiCAS2 {
     static_assert(sizeof(size_t) == 8);
 #elif defined(Word32)
     static_assert(sizeof(size_t) == 4);
-#elif defined(__x86_64__) ||\
-      defined(__aarch64__) ||\
-      defined( _WIN64 ) ||\
-      defined(__ppc64__) ||\
-      defined(__s390x__)
+#elif SIZE_MAX > 0xFFFFFFFFULL
     #define Word64
     static_assert(sizeof(size_t) == 8);
 #else

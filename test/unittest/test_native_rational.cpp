@@ -6,17 +6,17 @@
 
 using namespace KiCAS2;
 
-static constexpr size_t MAX = std::numeric_limits<size_t>::max();
+static constexpr uint64_t MAX = std::numeric_limits<uint64_t>::max();
 
 TEST_CASE( "NativeRational conversions" ) {
     NativeRational num(5, 2);
     REQUIRE(static_cast<long double>(num) == 2.5l);
     REQUIRE(static_cast<double>(num) == 2.5);
     REQUIRE(static_cast<float>(num) == 2.5f);
-    REQUIRE(static_cast<size_t>(num) == 2);
+    REQUIRE(static_cast<uint64_t>(num) == 2);
 }
 
-static void compareHelper(NativeRational rat, size_t floor, bool is_floor) {
+static void compareHelper(NativeRational rat, uint64_t floor, bool is_floor) {
     assert(floor < MAX);
 
     REQUIRE((rat == floor) == is_floor);
@@ -135,7 +135,7 @@ TEST_CASE( "ckd_mul (NativeRational * NativeRational)" ) {
     REQUIRE(result.den == 35);
 
     // Want NUM not dividing MAX to avoid reductions making final non-canonical values unclear
-    constexpr size_t NUM = 54321;
+    constexpr uint64_t NUM = 54321;
     static_assert(MAX % NUM != 0);
 
     REQUIRE_FALSE(ckd_mul(&result, NativeRational(2, MAX), NativeRational(MAX, NUM)));
@@ -183,7 +183,7 @@ TEST_CASE( "ckd_div (NativeRational / NativeRational)" ) {
     REQUIRE(result.den == 20);
 
     // Want NUM not dividing MAX to avoid reductions making final non-canonical values unclear
-    constexpr size_t NUM = 54321;
+    constexpr uint64_t NUM = 54321;
     static_assert(MAX % NUM != 0);
 
     REQUIRE_FALSE(ckd_div(&result, NativeRational(2, MAX), NativeRational(NUM, MAX)));
@@ -379,7 +379,7 @@ TEST_CASE( "ckd_strdecimaltail2rat" ) {
         REQUIRE(result.num == 17);
         REQUIRE(result.den == 1000);
 
-        constexpr size_t large_fit_num = MAX / 10;
+        constexpr uint64_t large_fit_num = MAX / 10;
         std::string large_fit = '.' + std::to_string(large_fit_num);
         large_fit.back() = '1';
         REQUIRE_FALSE(ckd_strdecimaltail2rat(&result, large_fit));
@@ -414,12 +414,12 @@ TEST_CASE( "ckd_strdecimaltail2rat" ) {
         REQUIRE(result.num == 16);
         REQUIRE(result.den == 25);
 
-        constexpr size_t large_fit_num = (MAX / 16) * 16;  // Reduces to fit, despite 10^len(digits) too big
+        constexpr uint64_t large_fit_num = (MAX / 16) * 16;  // Reduces to fit, despite 10^len(digits) too big
         const std::string large_fit = '.' + std::to_string(large_fit_num);
         REQUIRE_FALSE(ckd_strdecimaltail2rat(&result, large_fit));
         REQUIRE(large_fit_num % result.num == 0);
 
-        constexpr size_t nonfitting_num = (MAX / 2) * 2;  // Reduces, but still doesn't fit
+        constexpr uint64_t nonfitting_num = (MAX / 2) * 2;  // Reduces, but still doesn't fit
         const std::string nonfit = '.' + std::to_string(nonfitting_num);
         REQUIRE(true == ckd_strdecimaltail2rat(&result, nonfit));
     }
@@ -437,16 +437,14 @@ TEST_CASE( "ckd_strdecimaltail2rat" ) {
         REQUIRE(result.num == 5);
         REQUIRE(result.den == 8);
 
-        constexpr size_t large_fit_num = (MAX / 25) * 25;  // Reduces to fit, despite 10^len(digits) too big
+        constexpr uint64_t large_fit_num = (MAX / 25) * 25;  // Reduces to fit, despite 10^len(digits) too big
         const std::string large_fit = '.' + std::to_string(large_fit_num);
         REQUIRE_FALSE(ckd_strdecimaltail2rat(&result, large_fit));
         REQUIRE(large_fit_num % result.num == 0);
 
-        if(sizeof(size_t) == 8){
-            constexpr size_t nonfitting_num = (MAX / 5) * 5;  // Reduces, but still doesn't fit
-            const std::string nonfit = '.' + std::to_string(nonfitting_num);
-            REQUIRE(true == ckd_strdecimaltail2rat(&result, nonfit));
-        }
+        constexpr uint64_t nonfitting_num = (MAX / 5) * 5;  // Reduces, but still doesn't fit
+        const std::string nonfit = '.' + std::to_string(nonfitting_num);
+        REQUIRE(true == ckd_strdecimaltail2rat(&result, nonfit));
     }
 }
 
@@ -521,9 +519,9 @@ TEST_CASE( "ckd_strdecimal2rat" ) {
 
     SECTION("Longest fitting decimal"){
         // Test the longest 0.9999999... which fits
-        const std::string den_str = "1" + std::string(std::numeric_limits<size_t>::digits10-1, '0');
-        const size_t expected_den = std::stoull(den_str);
-        const size_t test_num = expected_den - 1;
+        const std::string den_str = "1" + std::string(std::numeric_limits<uint64_t>::digits10-1, '0');
+        const uint64_t expected_den = std::stoull(den_str);
+        const uint64_t test_num = expected_den - 1;
         const std::string test_str = "0." + std::to_string(test_num);
 
         REQUIRE_FALSE(ckd_strdecimal2rat(&result, test_str));
@@ -535,19 +533,19 @@ TEST_CASE( "ckd_strdecimal2rat" ) {
         std::string test_str;
 
         // Test the shortest 0.9999999... which does not fit
-        test_str = "0." + std::string(std::numeric_limits<size_t>::digits10+1, '9');
+        test_str = "0." + std::string(std::numeric_limits<uint64_t>::digits10+1, '9');
         REQUIRE(true == ckd_strdecimal2rat(&result, test_str));
 
-        test_str = "0." + std::string(std::numeric_limits<size_t>::digits10, '9');
+        test_str = "0." + std::string(std::numeric_limits<uint64_t>::digits10, '9');
         REQUIRE(false == ckd_strdecimal2rat(&result, test_str));
-        REQUIRE(std::to_string(result.num) == std::string(std::numeric_limits<size_t>::digits10, '9'));
-        REQUIRE(std::to_string(result.den) == '1' + std::string(std::numeric_limits<size_t>::digits10, '0'));
+        REQUIRE(std::to_string(result.num) == std::string(std::numeric_limits<uint64_t>::digits10, '9'));
+        REQUIRE(std::to_string(result.den) == '1' + std::string(std::numeric_limits<uint64_t>::digits10, '0'));
 
         // Test a combination of leading and trailing values which does not fit
-        test_str = "999." + std::string(std::numeric_limits<size_t>::digits10, '9');
+        test_str = "999." + std::string(std::numeric_limits<uint64_t>::digits10, '9');
         REQUIRE(true == ckd_strdecimal2rat(&result, test_str));
 
-        test_str = "0." + std::string(std::numeric_limits<size_t>::digits10, '9');
+        test_str = "0." + std::string(std::numeric_limits<uint64_t>::digits10, '9');
         REQUIRE(false == ckd_strdecimal2rat(&result, test_str));
 
         // Test a leading value which does not fit

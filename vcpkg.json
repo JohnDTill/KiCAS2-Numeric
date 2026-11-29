@@ -6,7 +6,9 @@
     "pkgconf",
     {
       "name": "gmp",
-      "features": ["fat"],
+      "features": [
+        "fat"
+      ],
       "platform": "!windows | mingw"
     },
     "flint",
