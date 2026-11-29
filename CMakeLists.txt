@@ -14,6 +14,7 @@ pkg_check_modules(gmp REQUIRED IMPORTED_TARGET gmp mpfr)
 find_package(Threads REQUIRED)
 
 set(INC ${CMAKE_CURRENT_SOURCE_DIR}/include)
+set(META ${CMAKE_CURRENT_SOURCE_DIR}/meta)
 set(SRC ${CMAKE_CURRENT_SOURCE_DIR}/src)
 
 include_directories(${INC})
@@ -76,7 +77,15 @@ set(SRC_FILES
     ${INC}/ki_cas_typesetting_flags.h
 )
 
+add_custom_target(
+    ki_cas_numeric_lib_codegen ALL
+    COMMAND python3 generate_constexpr_memoised_nodes.py
+    WORKING_DIRECTORY ${META}
+    COMMENT "Performing codegen"
+)
+
 add_library(ki_cas_numeric_lib STATIC ${SRC_FILES})
+add_dependencies(ki_cas_numeric_lib ki_cas_numeric_lib_codegen)
 
 include(${CMAKE_CURRENT_SOURCE_DIR}/cmake/VerifyDynamicLinking.cmake)
 verify_dynamic_libraries(LIBS flint gmp mpfr HINTS ${gmp_LIBRARY_DIRS} "${FLINT_ROOT}/lib")
