@@ -94,8 +94,9 @@ jobs:
 
             CMAKE_FLAGS+=("-D" "CONFIRM_32BIT=ON")
           fi
+          # EVENTUALLY: Remove this override once upstream FLINT 3.x / vcpkg supports MSVC ARM64
           if [ "${{ matrix.triplet }}" = "arm64-windows-dynamic" ]; then
-            CMAKE_FLAGS+=("-D" "VCPKG_INSTALL_OPTIONS=--allow-unsupported")
+            python -c "import json; p='vcpkg.json'; d=json.load(open(p)); d['overrides']=[{'name':'flint','version':'2.9.0','port-version':1}]; json.dump(d,open(p,'w'),indent=2)"
           fi
 
           VCPKG_ROOT_POSIX=$(wslpath "${VCPKG_ROOT}" 2>/dev/null || echo "${VCPKG_ROOT}")
