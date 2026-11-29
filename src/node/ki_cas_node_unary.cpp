@@ -21,13 +21,9 @@ template<Type type>
 const UnaryNode& Unary::memoiseUnary(const Metadata& child, NodePool& pool) {
     ASSERT(isUnary(type));
 
-    auto& set = pool.unary_manager.memoised;
-    if(auto it = set.find(UnaryNodeKey(type, child)); it != set.end())
-        return **it;
-
-    const UnaryNode& node = createUnary<type>(child, pool);
-    set.emplace(&node);
-    return node;
+    return pool.unary_manager.memoised.getOrCreate(
+        UnaryNodeKey(type, child),
+        [&]() -> const UnaryNode& { return createUnary<type>(child, pool); });
 }
 
 template<Type type>
@@ -38,7 +34,7 @@ const UnaryNode& Unary::memoiseUnaryNodeFromSamePoolNoCopy(
     ASSERT(node.metadata.type == type);
     ASSERT(pool.containsNode(node));
 
-    return **pool.unary_manager.memoised.emplace(&node).first;
+    return pool.unary_manager.memoised.emplace(node);
 }
 
 #include "ki_cas_constexpr_memoised_node_codegen_unary_instantiations.inc"

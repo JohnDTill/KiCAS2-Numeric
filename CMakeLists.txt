@@ -45,6 +45,7 @@ set(SRC_FILES
     ${SRC}/node/ki_cas_node_nary_pool.h
     ${SRC}/node/ki_cas_node_pool.cpp
     ${SRC}/node/ki_cas_node_pool.h
+    ${SRC}/node/ki_cas_node_set.h
     ${SRC}/node/ki_cas_node_rationals.cpp
     ${INC}/node/ki_cas_node_rationals.h
     ${SRC}/node/ki_cas_node_rationals_pool.cpp

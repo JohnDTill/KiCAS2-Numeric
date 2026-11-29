@@ -2,9 +2,8 @@
 #define KI_CAS_NODE_BINARY_POOL_H
 
 #include "ki_cas_node_binary.h"
+#include "ki_cas_node_set.h"
 #include "ki_cas_test_hooks.h"
-
-#include <ankerl/unordered_dense.h>
 
 namespace KiCAS2 {
 
@@ -22,12 +21,8 @@ struct BinaryNodeKey {
 };
 
 struct BinaryHash {
-    using is_transparent = void;
-    using is_avalanching = void;
-
     static size_t hashParts(Type type, const Metadata& lhs, const Metadata& rhs) noexcept {
-        return ankerl::unordered_dense::hash<uint64_t>{}(
-            (static_cast<uint64_t>(lhs.index) << 32) | rhs.index) ^ type;
+        return hashU64((static_cast<uint64_t>(lhs.index) << 32) | rhs.index) ^ type;
     }
 
     size_t operator()(const BinaryNode* a) const noexcept {
@@ -57,7 +52,7 @@ struct BinaryEquality {
 
 /// Memory management specifically for binary nodes, to be included in wider pool
 struct NodePoolBinaryManager {
-    ankerl::unordered_dense::set<const BinaryNode*, BinaryHash, BinaryEquality> memoised;
+    NodeSet<BinaryNode, BinaryHash, BinaryEquality> memoised;
 };
 
 }  // namespace Node

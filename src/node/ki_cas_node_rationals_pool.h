@@ -2,9 +2,9 @@
 #define KI_CAS_NODE_RATIONALS_POOL_H
 
 #include "ki_cas_node_rationals.h"
+#include "ki_cas_node_set.h"
 #include "ki_cas_test_hooks.h"
 
-#include <ankerl/unordered_dense.h>
 #include <flint/fmpq.h>
 
 namespace KiCAS2 {
@@ -17,12 +17,8 @@ struct NativeRatKey {
 };
 
 struct NativeRatHash {
-    using is_transparent = void;
-    using is_avalanching = void;
-
     static size_t hashParts(uint64_t num, uint64_t den, Type type) noexcept {
-        return ankerl::unordered_dense::hash<uint64_t>{}(num)
-             ^ ankerl::unordered_dense::hash<uint64_t>{}(den ^ (static_cast<uint64_t>(type) << 48));
+        return hashU64(num) ^ hashU64(den ^ (static_cast<uint64_t>(type) << 48));
     }
 
     size_t operator()(const NativeRationalNode* a) const noexcept {
@@ -79,8 +75,8 @@ struct mpqEquality {
 
 /// Memory management specifically for rationals, to be included in wider pool
 struct NodePoolRationalManager {
-    ankerl::unordered_dense::set<const NativeRationalNode*, NativeRatHash, NativeRatEquality> memoised_native;
-    ankerl::unordered_dense::set<const BigRationalNode*, mpqHash, mpqEquality> memoised_big;
+    NodeSet<NativeRationalNode, NativeRatHash, NativeRatEquality> memoised_native;
+    NodeSet<BigRationalNode, mpqHash, mpqEquality> memoised_big;
 };
 
 }  // namespace Node

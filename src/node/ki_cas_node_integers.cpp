@@ -66,13 +66,9 @@ const NativeIntegerNode& Integer::memoiseInt(uint64_t val, NodePool& pool) {
         return getStaticMemoised<is_positive>(val);
 
     constexpr Type type = is_positive ? TypeIntNativePos : TypeIntNativeNeg;
-    auto& set = pool.int_manager.memoised_native;
-    if(auto it = set.find(NativeIntKey{val, type}); it != set.end())
-        return **it;
-
-    const NativeIntegerNode& node = createIntNoMemoise<is_positive>(val, pool);
-    set.emplace(&node);
-    return node;
+    return pool.int_manager.memoised_native.getOrCreate(
+        NativeIntKey{val, type},
+        [&]() -> const NativeIntegerNode& { return createIntNoMemoise<is_positive>(val, pool); });
 }
 template const NativeIntegerNode& Integer::memoiseInt<false>(uint64_t val, NodePool& pool);
 template const NativeIntegerNode& Integer::memoiseInt<true>(uint64_t val, NodePool& pool);
@@ -110,17 +106,10 @@ const Metadata& Integer::memoiseIntNoReduce(__mpz_struct val, NodePool& pool) {
     constexpr int WORDS_PER_64BITS = sizeof(uint64_t)/sizeof(mp_limb_t);
     ASSERT(std::abs(val._mp_size) > WORDS_PER_64BITS);
 
-    auto& set = pool.int_manager.memoised_big;
-    if(auto it = set.find(&val); it != set.end()){
-        if(!make_copy && owns_lifetime){
-            // Free value since we are the owner
-            mpz_clear(&val);
-        }
-        return **it;
-    }
-
-    const BigIntegerNode& node = createInt<make_copy, owns_lifetime>(val, pool);
-    set.emplace(&node);
+    const auto [node, inserted] = pool.int_manager.memoised_big.tryEmplace(
+        &val, [&]() -> const BigIntegerNode& { return createInt<make_copy, owns_lifetime>(val, pool); });
+    if(!inserted && !make_copy && owns_lifetime)
+        mpz_clear(&val);
     return node;
 }
 template const Metadata& Integer::memoiseIntNoReduce<false,true>(__mpz_struct val, NodePool& pool);
@@ -144,7 +133,7 @@ const NativeIntegerNode& Integer::memoiseIntNodeFromSamePoolWithOwnership(const 
     if(isStaticallyMemoised<is_positive>(node.payload)) [[likely]]
         return node;
 
-    return **pool.int_manager.memoised_native.emplace(&node).first;
+    return pool.int_manager.memoised_native.emplace(node);
 }
 template const NativeIntegerNode& Integer::memoiseIntNodeFromSamePoolWithOwnership<false>(const NativeIntegerNode& node, NodePool& pool);
 template const NativeIntegerNode& Integer::memoiseIntNodeFromSamePoolWithOwnership<true>(const NativeIntegerNode& node, NodePool& pool);
@@ -183,18 +172,14 @@ const Metadata& Integer::memoiseIntNodeNoReduce(const BigIntegerNode& node, Node
     constexpr int WORDS_PER_64BITS = sizeof(uint64_t)/sizeof(mp_limb_t);
     ASSERT(std::abs(node.payload._mp_size) > WORDS_PER_64BITS);
 
-    auto& set = pool.int_manager.memoised_big;
-    if(auto it = set.find(&node.payload); it != set.end()){
-        if(!make_copy){
-            // Free value since we are the owner
-            __mpz_struct deletable = node.payload;
-            mpz_clear(&deletable);
-        }
-        return **it;
+    const auto [stored, inserted] = pool.int_manager.memoised_big.tryEmplace(
+        &node.payload, [&]() -> const BigIntegerNode& {
+            return make_copy ? createInt<make_copy>(node.payload, pool) : node;
+        });
+    if(!inserted && !make_copy){
+        __mpz_struct deletable = node.payload;
+        mpz_clear(&deletable);
     }
-
-    const BigIntegerNode& stored = make_copy ? createInt<make_copy>(node.payload, pool) : node;
-    set.emplace(&stored);
     return stored;
 }
 

@@ -1,10 +1,9 @@
 #ifndef KI_CAS_NODE_UNARY_POOL_H
 #define KI_CAS_NODE_UNARY_POOL_H
 
+#include "ki_cas_node_set.h"
 #include "ki_cas_node_unary.h"
 #include "ki_cas_test_hooks.h"
-
-#include <ankerl/unordered_dense.h>
 
 namespace KiCAS2 {
 
@@ -21,12 +20,8 @@ struct UnaryNodeKey {
 };
 
 struct UnaryHash {
-    using is_transparent = void;
-    using is_avalanching = void;
-
     static size_t hashParts(Type type, const Metadata& child) noexcept {
-        return ankerl::unordered_dense::hash<uint64_t>{}(
-            (static_cast<uint64_t>(type) << 32) | child.index);
+        return hashU64((static_cast<uint64_t>(type) << 32) | child.index);
     }
 
     size_t operator()(const UnaryNode* a) const noexcept {
@@ -56,7 +51,7 @@ struct UnaryEquality {
 
 /// Memory management specifically for unary nodes, to be included in wider pool
 struct NodePoolUnaryManager {
-    ankerl::unordered_dense::set<const UnaryNode*, UnaryHash, UnaryEquality> memoised;
+    NodeSet<UnaryNode, UnaryHash, UnaryEquality> memoised;
 };
 
 }  // namespace Node

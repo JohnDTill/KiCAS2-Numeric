@@ -2,9 +2,9 @@
 #define KI_CAS_NODE_NARY_POOL_H
 
 #include "ki_cas_node_nary.h"
+#include "ki_cas_node_set.h"
 #include "ki_cas_test_hooks.h"
 
-#include <ankerl/unordered_dense.h>
 #include <span>
 #include <vector>
 
@@ -26,15 +26,12 @@ struct NaryNodeKey {
 };
 
 struct NaryHashOrdered {
-    using is_transparent = void;
-    using is_avalanching = void;
-
     size_t operator()(NaryNodeKey a) const NOEXCEPT_IN_RELEASE {
         ASSERT(isNaryOrdered(a.type));
-        size_t hash = ankerl::unordered_dense::hash<uint64_t>{}(a.type);
+        size_t hash = hashU64(a.type);
         for(auto kid : a.kids){
             hash = (hash << 7) ^ (hash >> 4);
-            hash ^= ankerl::unordered_dense::hash<const void*>{}(kid);
+            hash ^= hashPtr(kid);
         }
         return hash;
     }
@@ -45,8 +42,6 @@ struct NaryHashOrdered {
 };
 
 struct NaryEqualityOrdered {
-    using is_transparent = void;
-
     bool operator()(NaryNodeKey a, NaryNodeKey b) const NOEXCEPT_IN_RELEASE {
         ASSERT(a.kids.size() >= 2);
         ASSERT(b.kids.size() >= 2);
@@ -70,14 +65,11 @@ struct NaryEqualityOrdered {
 };
 
 struct NaryHashUnordered {
-    using is_transparent = void;
-    using is_avalanching = void;
-
     size_t operator()(NaryNodeKey a) const NOEXCEPT_IN_RELEASE {
         ASSERT(isNaryUnordered(a.type));
-        size_t hash = ankerl::unordered_dense::hash<uint64_t>{}(a.type);
+        size_t hash = hashU64(a.type);
         for(auto child : a.kids)
-            hash ^= ankerl::unordered_dense::hash<const void*>{}(child);
+            hash ^= hashPtr(child);
         return hash;
     }
 
@@ -130,27 +122,17 @@ struct NaryEqualityUnorderedNonunique {
 
 /// Memory management specifically for n-ary nodes, to be included in wider pool
 struct NodePoolNaryManager {
-    ankerl::unordered_dense::set<
-        const NaryNode*,
-        NaryHashOrdered,
-        NaryEqualityOrdered> memoised_ordered;
-
-    ankerl::unordered_dense::set<
-        const NaryNode*,
-        NaryHashUnordered,
-        NaryEqualityUnordered> memoised_unordered;
+    NodeSet<NaryNode, NaryHashOrdered, NaryEqualityOrdered> memoised_ordered;
+    NodeSet<NaryNode, NaryHashUnordered, NaryEqualityUnordered> memoised_unordered;
 
     #ifdef SUPPORT_NONUNIQUE_UNSORTED
-    ankerl::unordered_dense::set<
-        const NaryNode*,
-        NaryHashUnordered,
-        NaryEqualityUnorderedNonunique> memoised_unordered_nonunique;
+    NodeSet<NaryNode, NaryHashUnordered, NaryEqualityUnorderedNonunique> memoised_unordered_nonunique;
     #endif
 
     explicit NodePoolNaryManager(std::vector<NodeScratchSpace>& scratch)
-        : memoised_unordered(0, NaryHashUnordered{}, NaryEqualityUnordered{scratch})
+        : memoised_unordered(NaryHashUnordered{}, NaryEqualityUnordered{scratch})
     #ifdef SUPPORT_NONUNIQUE_UNSORTED
-        , memoised_unordered_nonunique(0, NaryHashUnordered{}, NaryEqualityUnorderedNonunique{scratch})
+        , memoised_unordered_nonunique(NaryHashUnordered{}, NaryEqualityUnorderedNonunique{scratch})
     #endif
     {}
 };
