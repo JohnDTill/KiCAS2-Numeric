@@ -104,8 +104,9 @@ const Metadata& Rational::memoiseRat(__mpq_struct val, NodePool& pool) {
     if(std::abs(val._mp_num._mp_size) <= mp_limbs_in_u64 &&
        val._mp_den._mp_size <= mp_limbs_in_u64){
         const NativeRational nat(mpz_get_u64(val._mp_num), mpz_get_u64(val._mp_den));
+        const bool is_positive = (val._mp_num._mp_size >= 0);
         if(!make_copy) mpq_clear(&val);
-        return (val._mp_num._mp_size >= 0)
+        return is_positive
             ? memoiseRational<true, false>(nat, pool)
             : memoiseRational<false, false>(nat, pool);
     }
