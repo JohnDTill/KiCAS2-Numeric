@@ -13,12 +13,14 @@ TEST_CASE("Create rational") {
         BENCHMARK_ADVANCED( "Pre-memoised" )(Catch::Benchmark::Chronometer meter) {
             NodePool pool;
             meter.measure([&](){
+                uintptr_t sink = 0;
                 for(size_t i = 1; i <= 10; i++){
                     for(size_t j = 1; j <= 10; j++){
-                        Rational::createRationalPositive(NativeRational(i, j), pool);
-                        Rational::createRationalNegative(NativeRational(i, j), pool);
+                        sink ^= reinterpret_cast<uintptr_t>(&Rational::createRationalPositive(NativeRational(i, j), pool));
+                        sink ^= reinterpret_cast<uintptr_t>(&Rational::createRationalNegative(NativeRational(i, j), pool));
                     }
                 }
+                return sink;
             });
         };
     }

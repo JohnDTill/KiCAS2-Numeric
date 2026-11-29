@@ -11,8 +11,10 @@ TEST_CASE("Create int") {
         BENCHMARK_ADVANCED( "Pre-memoised" )(Catch::Benchmark::Chronometer meter) {
             NodePool pool;
             meter.measure([&](){
-                for(uint64_t i = 100; i-->1;) Integer::createIntNegative(i, pool);
-                for(uint64_t i = 0; i <= 100; i++) Integer::createIntPositive(i, pool);
+                uintptr_t sink = 0;
+                for(uint64_t i = 100; i-->1;) sink ^= reinterpret_cast<uintptr_t>(&Integer::createIntNegative(i, pool));
+                for(uint64_t i = 0; i <= 100; i++) sink ^= reinterpret_cast<uintptr_t>(&Integer::createIntPositive(i, pool));
+                return sink;
             });
         };
     }
