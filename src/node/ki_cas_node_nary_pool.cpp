@@ -45,7 +45,6 @@ bool NaryEqualityUnorderedNonunique::operator()(
     for(auto kid : a.kids) s[kid->index].count++;
     for(auto kid : b.kids) s[kid->index].count--;
     for(auto kid : a.kids) if(s[kid->index].count != 0) return false;
-
     return true;
 }
 

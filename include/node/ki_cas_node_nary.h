@@ -36,19 +36,33 @@ struct NaryNode {
     }
 
     /// Get a span object with all children
-    std::span<const Metadata* const> kids() const noexcept;
+    std::span<const Metadata* const> kids() const noexcept {
+        return std::span(args, nargs);
+    }
 
     /// Get the first child
-    const Metadata& front() const NOEXCEPT_IN_RELEASE;
+    const Metadata& front() const NOEXCEPT_IN_RELEASE {
+        ASSERT(nargs >= 1);
+        return *args[0];
+    }
 
     /// Get a span object with all children except the first child
-    std::span<const Metadata* const> kidsFrom2nd() const NOEXCEPT_IN_RELEASE;
+    std::span<const Metadata* const> kidsFrom2nd() const NOEXCEPT_IN_RELEASE {
+        ASSERT(nargs >= 1);
+        return std::span(args + 1, nargs - 1);
+    }
 
     /// Get the second child
-    const Metadata& second() const NOEXCEPT_IN_RELEASE;
+    const Metadata& second() const NOEXCEPT_IN_RELEASE {
+        ASSERT(nargs >= 2);
+        return *args[1];
+    }
 
     /// Get a span object with all children except the first and second children
-    std::span<const Metadata* const> kidsFrom3rd() const NOEXCEPT_IN_RELEASE;
+    std::span<const Metadata* const> kidsFrom3rd() const NOEXCEPT_IN_RELEASE {
+        ASSERT(nargs >= 2);
+        return std::span(args + 2, nargs - 2);
+    }
 };
 
 /// Class for interacting with n-ary nodes

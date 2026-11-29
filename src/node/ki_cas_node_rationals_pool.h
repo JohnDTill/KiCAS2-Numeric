@@ -50,18 +50,22 @@ struct NativeRatEquality {
 };
 
 struct mpqHash {
-    using is_transparent = void;
-
-    size_t operator()(const __mpq_struct* a) const NOEXCEPT_IN_RELEASE;
+    size_t operator()(const __mpq_struct* a) const NOEXCEPT_IN_RELEASE {
+        ASSERT(std::abs(a->_mp_num._mp_size) * sizeof(mp_limb_t) > sizeof(uint64_t) ||
+               std::abs(a->_mp_den._mp_size) * sizeof(mp_limb_t) > sizeof(uint64_t));
+        return hashU64(
+            (static_cast<uint64_t>(a->_mp_num._mp_d[0]) ^ static_cast<uint64_t>(a->_mp_num._mp_size)) ^
+            ((static_cast<uint64_t>(a->_mp_den._mp_d[0]) ^ static_cast<uint64_t>(a->_mp_den._mp_size)) << 12));
+    }
     size_t operator()(const BigRationalNode* a) const NOEXCEPT_IN_RELEASE {
         return (*this)(&a->payload);
     }
 };
 
 struct mpqEquality {
-    using is_transparent = void;
-
-    bool operator()(const __mpq_struct* a, const __mpq_struct* b) const NOEXCEPT_IN_RELEASE;
+    bool operator()(const __mpq_struct* a, const __mpq_struct* b) const NOEXCEPT_IN_RELEASE {
+        return mpq_equal(a, b);
+    }
     bool operator()(const BigRationalNode* a, const BigRationalNode* b) const NOEXCEPT_IN_RELEASE {
         return (*this)(&a->payload, &b->payload);
     }

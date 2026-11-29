@@ -39,12 +39,14 @@ TEST_CASE("Memoise rational") {
         BENCHMARK_ADVANCED( "Pre-memoised" )(Catch::Benchmark::Chronometer meter) {
             NodePool pool;
             meter.measure([&](){
+                uintptr_t sink = 0;
                 for(size_t i = 1; i <= 10; i++){
                     for(size_t j = 1; j <= 10; j++){
-                        Rational::memoiseRationalPositive(NativeRational(i, j), pool);
-                        Rational::memoiseRationalNegative(NativeRational(i, j), pool);
+                        sink ^= reinterpret_cast<uintptr_t>(&Rational::memoiseRationalPositive(NativeRational(i, j), pool));
+                        sink ^= reinterpret_cast<uintptr_t>(&Rational::memoiseRationalNegative(NativeRational(i, j), pool));
                     }
                 }
+                return sink;
             });
         };
     }

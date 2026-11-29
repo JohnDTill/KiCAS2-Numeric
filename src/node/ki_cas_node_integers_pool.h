@@ -45,18 +45,21 @@ struct NativeIntEquality {
 };
 
 struct mpzHash {
-    using is_transparent = void;
-
-    size_t operator()(const __mpz_struct* a) const NOEXCEPT_IN_RELEASE;
+    size_t operator()(const __mpz_struct* a) const NOEXCEPT_IN_RELEASE {
+        ASSERT(std::abs(a->_mp_size) * sizeof(mp_limb_t) > sizeof(uint64_t));
+        return hashU64(static_cast<uint64_t>(a->_mp_d[0]) ^ static_cast<uint64_t>(a->_mp_size));
+    }
     size_t operator()(const BigIntegerNode* a) const NOEXCEPT_IN_RELEASE {
         return (*this)(&a->payload);
     }
 };
 
 struct mpzEquality {
-    using is_transparent = void;
-
-    bool operator()(const __mpz_struct* a, const __mpz_struct* b) const NOEXCEPT_IN_RELEASE;
+    bool operator()(const __mpz_struct* a, const __mpz_struct* b) const NOEXCEPT_IN_RELEASE {
+        ASSERT(std::abs(a->_mp_size) * sizeof(mp_limb_t) > sizeof(uint64_t));
+        ASSERT(std::abs(b->_mp_size) * sizeof(mp_limb_t) > sizeof(uint64_t));
+        return mpz_cmp(a, b) == 0;
+    }
     bool operator()(const BigIntegerNode* a, const BigIntegerNode* b) const NOEXCEPT_IN_RELEASE {
         return (*this)(&a->payload, &b->payload);
     }

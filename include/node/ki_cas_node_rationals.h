@@ -7,6 +7,9 @@
 #include "ki_cas_test_hooks.h"
 
 #include <array>
+#ifndef NDEBUG
+#include <numeric>
+#endif
 #include <gmp.h>
 
 namespace KiCAS2 {
@@ -124,7 +127,11 @@ private:
     static const NativeRationalNode& createRationalNoMemoise(NativeRational val, NodePool& pool);
 
     template<bool is_positive>
-    static const Metadata& createRational(NativeRational val, NodePool& pool);
+    static const Metadata& createRational(NativeRational val, NodePool& pool) {
+        if(isStaticallyMemoised(val)) [[likely]]
+            return getStaticMemoised<is_positive>(val.num, val.den);
+        return createRationalNoMemoise<is_positive>(val, pool);
+    }
 
     template<bool make_copy=true>
     static const BigRationalNode& createRat(__mpq_struct val, NodePool& pool);
@@ -134,7 +141,18 @@ private:
     }
 
     template<bool is_positive, bool is_val_reduced>
-    static const Metadata& memoiseRational(NativeRational val, NodePool& pool);
+    static const Metadata& memoiseRationalDynamic(NativeRational val, NodePool& pool);
+
+    template<bool is_positive, bool is_val_reduced>
+    static const Metadata& memoiseRational(NativeRational val, NodePool& pool) {
+        if constexpr (is_val_reduced){
+            ASSERT(std::gcd(val.num, val.den) == 1);
+            ASSERT(val.den >= 2);
+        }
+        if(isStaticallyMemoised(val)) [[likely]]
+            return getStaticMemoised<is_positive>(val);
+        return memoiseRationalDynamic<is_positive, is_val_reduced>(val, pool);
+    }
 
     template<bool make_copy=true>
     static const Metadata& memoiseRat(__mpq_struct val, NodePool& pool);

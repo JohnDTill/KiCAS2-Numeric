@@ -15,14 +15,6 @@
 
 namespace KiCAS2 {
 
-bool mpz_is_neg(const mpz_t op) noexcept {
-    return op->_mp_size < 0;
-}
-
-void mpz_neg_inplace(mpz_t rop) noexcept {
-    rop->_mp_size *= -1;
-}
-
 constexpr size_t powers_of_ten[] = {
     1,
     10,
@@ -63,20 +55,6 @@ void fmpz_10_pow_ui(fmpz_t f, ulong rhs) {
 
 void fmpz_10_pow_fmpz(fmpz_t f, const fmpz_t rhs) {
     fmpz_pow_fmpz(f, FMPZ_TEN, rhs);
-}
-
-size_t mpz_sizeinbase10upperbound(const mpz_t val) noexcept {
-    // return mpz_sizeinbase(val, 10);  // Avoid computation, make a quick upper bound
-    return mpz_size(val) * std::numeric_limits<mp_limb_t>::digits10;
-}
-
-size_t fmpz_sizeinbase10upperbound(const fmpz_t val) noexcept {
-    // return fmpz_sizeinbase(val, 10);  // Avoid computation, make a quick upper bound
-    return fmpz_size(val) * std::numeric_limits<mp_limb_t>::digits10;
-}
-
-void fmpq_abs_inplace(fmpq_t val) noexcept {
-    val->num = std::abs(val->num);
 }
 
 void mpz_init_set_strview(mpz_t f, std::string_view str) {

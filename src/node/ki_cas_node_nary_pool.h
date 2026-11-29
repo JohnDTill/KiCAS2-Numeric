@@ -2,6 +2,7 @@
 #define KI_CAS_NODE_NARY_POOL_H
 
 #include "ki_cas_node_nary.h"
+#include "ki_cas_node_scratch_space.h"
 #include "ki_cas_node_set.h"
 #include "ki_cas_test_hooks.h"
 
@@ -11,8 +12,6 @@
 namespace KiCAS2 {
 
 namespace Node {
-
-struct NodeScratchSpace;
 
 #ifndef NDEBUG
 bool areArgsUnique(
@@ -79,43 +78,39 @@ struct NaryHashUnordered {
 };
 
 struct NaryEqualityUnordered {
-    using is_transparent = void;
-
     std::vector<NodeScratchSpace>* scratch;
 
     explicit NaryEqualityUnordered(std::vector<NodeScratchSpace>& s) noexcept : scratch(&s) {}
 
     bool operator()(NaryNodeKey a, NaryNodeKey b) const NOEXCEPT_IN_RELEASE;
     bool operator()(const NaryNode* a, const NaryNode* b) const NOEXCEPT_IN_RELEASE {
-        return (*this)(NaryNodeKey{a->metadata.type, std::span(a->args, a->nargs)},
-                       NaryNodeKey{b->metadata.type, std::span(b->args, b->nargs)});
+        return (*this)(NaryNodeKey{a->metadata.type, a->kids()},
+                       NaryNodeKey{b->metadata.type, b->kids()});
     }
     bool operator()(const NaryNode* a, NaryNodeKey b) const NOEXCEPT_IN_RELEASE {
-        return (*this)(NaryNodeKey{a->metadata.type, std::span(a->args, a->nargs)}, b);
+        return (*this)(NaryNodeKey{a->metadata.type, a->kids()}, b);
     }
     bool operator()(NaryNodeKey a, const NaryNode* b) const NOEXCEPT_IN_RELEASE {
-        return (*this)(a, NaryNodeKey{b->metadata.type, std::span(b->args, b->nargs)});
+        return (*this)(a, NaryNodeKey{b->metadata.type, b->kids()});
     }
 };
 
 #ifdef SUPPORT_NONUNIQUE_UNSORTED
 struct NaryEqualityUnorderedNonunique {
-    using is_transparent = void;
-
     std::vector<NodeScratchSpace>* scratch;
 
     explicit NaryEqualityUnorderedNonunique(std::vector<NodeScratchSpace>& s) noexcept : scratch(&s) {}
 
     bool operator()(NaryNodeKey a, NaryNodeKey b) const NOEXCEPT_IN_RELEASE;
     bool operator()(const NaryNode* a, const NaryNode* b) const NOEXCEPT_IN_RELEASE {
-        return (*this)(NaryNodeKey{a->metadata.type, std::span(a->args, a->nargs)},
-                       NaryNodeKey{b->metadata.type, std::span(b->args, b->nargs)});
+        return (*this)(NaryNodeKey{a->metadata.type, a->kids()},
+                       NaryNodeKey{b->metadata.type, b->kids()});
     }
     bool operator()(const NaryNode* a, NaryNodeKey b) const NOEXCEPT_IN_RELEASE {
-        return (*this)(NaryNodeKey{a->metadata.type, std::span(a->args, a->nargs)}, b);
+        return (*this)(NaryNodeKey{a->metadata.type, a->kids()}, b);
     }
     bool operator()(NaryNodeKey a, const NaryNode* b) const NOEXCEPT_IN_RELEASE {
-        return (*this)(a, NaryNodeKey{b->metadata.type, std::span(b->args, b->nargs)});
+        return (*this)(a, NaryNodeKey{b->metadata.type, b->kids()});
     }
 };
 #endif

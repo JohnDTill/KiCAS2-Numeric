@@ -12,6 +12,8 @@
 #include <bit>
 #include <cassert>
 #include <cinttypes>
+#include <cstdlib>
+#include <limits>
 #include "ki_cas_test_hooks.h"
 #include "ki_cas_typesetting_flags.h"
 #include <string>
@@ -26,10 +28,14 @@ inline constexpr fmpz_t FMPZ_ONE = {1};
 inline constexpr fmpz_t FMPZ_TEN = {10};
 
 /// Determine if an mpz_t is strictly negative, value in [-∞, 0)
-bool mpz_is_neg(const mpz_t op) noexcept;
+inline bool mpz_is_neg(const mpz_t op) noexcept {
+    return op->_mp_size < 0;
+}
 
 /// Reverse the sign of an mpz_t in place
-void mpz_neg_inplace(mpz_t rop) noexcept;
+inline void mpz_neg_inplace(mpz_t rop) noexcept {
+    rop->_mp_size *= -1;
+}
 
 /// Find 10 to the power of a size_t value
 void fmpz_10_pow_ui(fmpz_t f, ulong rhs);
@@ -38,13 +44,19 @@ void fmpz_10_pow_ui(fmpz_t f, ulong rhs);
 void fmpz_10_pow_fmpz(fmpz_t f, const fmpz_t rhs);
 
 /// Return an overestimate of how many base10 digits are required to express the mpz_t
-size_t mpz_sizeinbase10upperbound(const mpz_t val) noexcept;
+inline size_t mpz_sizeinbase10upperbound(const mpz_t val) noexcept {
+    return mpz_size(val) * std::numeric_limits<mp_limb_t>::digits10;
+}
 
 /// Return an overestimate of how many base10 digits are required to express the fmpz_t
-size_t fmpz_sizeinbase10upperbound(const fmpz_t val) noexcept;
+inline size_t fmpz_sizeinbase10upperbound(const fmpz_t val) noexcept {
+    return fmpz_size(val) * std::numeric_limits<mp_limb_t>::digits10;
+}
 
 /// Take the absolute value of an fmpq_t in place
-void fmpq_abs_inplace(fmpq_t val) noexcept;
+inline void fmpq_abs_inplace(fmpq_t val) noexcept {
+    val->num = std::abs(val->num);
+}
 
 /// Set an mpz_t from a string.
 void mpz_init_set_strview(mpz_t f, std::string_view str);

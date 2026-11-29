@@ -25,16 +25,6 @@ const NativeRationalNode& Rational::createRationalNoMemoise(NativeRational val, 
 template const NativeRationalNode& Rational::createRationalNoMemoise<true>(NativeRational val, NodePool& pool);
 template const NativeRationalNode& Rational::createRationalNoMemoise<false>(NativeRational val, NodePool& pool);
 
-template<bool is_positive>
-const Metadata& Rational::createRational(NativeRational val, NodePool& pool) {
-    if(isStaticallyMemoised(val)) [[likely]]
-        return getStaticMemoised<is_positive>(val.num, val.den);
-    else
-        return createRationalNoMemoise<is_positive>(val, pool);
-}
-template const Metadata& Rational::createRational<true>(NativeRational val, NodePool& pool);
-template const Metadata& Rational::createRational<false>(NativeRational val, NodePool& pool);
-
 template<bool make_copy>
 const BigRationalNode& Rational::createRat(__mpq_struct val, NodePool& pool) {
     ASSERT(mpz_cmp_ui(&val._mp_den, 0) != 0);
@@ -58,16 +48,10 @@ template const BigRationalNode& Rational::createRat<true>(__mpq_struct val, Node
 template const BigRationalNode& Rational::createRat<false>(__mpq_struct val, NodePool& pool);
 
 template<bool is_positive, bool is_val_reduced>
-const Metadata& Rational::memoiseRational(NativeRational val, NodePool& pool) {
-    if(is_val_reduced){
-        ASSERT(std::gcd(val.num, val.den) == 1);
-        ASSERT(val.den >= 2);
-    }
+const Metadata& Rational::memoiseRationalDynamic(NativeRational val, NodePool& pool) {
+    ASSERT(!isStaticallyMemoised(val));
 
-    if(isStaticallyMemoised(val)) [[likely]]
-        return getStaticMemoised<is_positive>(val);
-
-    if(!is_val_reduced){
+    if constexpr (!is_val_reduced){
         const auto gcd = std::gcd(val.num, val.den);
         if(gcd != 1) [[likely]] {
             val.num /= gcd;
@@ -75,21 +59,20 @@ const Metadata& Rational::memoiseRational(NativeRational val, NodePool& pool) {
             if(isStaticallyMemoised(val)) [[likely]]
                 return getStaticMemoised<is_positive>(val);
         }
+        if(val.den == 1)
+            return is_positive ? Integer::memoiseIntPositive(val.num, pool)
+                               : Integer::memoiseIntNegative(val.num, pool);
     }
-
-    if(!is_val_reduced && (val.den == 1))
-        if(is_positive) return Integer::memoiseIntPositive(val.num, pool);
-        else return Integer::memoiseIntNegative(val.num, pool);
 
     constexpr Type type = is_positive ? TypeRatNativePos : TypeRatNativeNeg;
     return pool.rational_manager.memoised_native.getOrCreate(
         NativeRatKey{val, type},
         [&]() -> const NativeRationalNode& { return createRationalNoMemoise<is_positive>(val, pool); });
 }
-template const Metadata& Rational::memoiseRational<true,true>(NativeRational val, NodePool& pool);
-template const Metadata& Rational::memoiseRational<false,true>(NativeRational val, NodePool& pool);
-template const Metadata& Rational::memoiseRational<true,false>(NativeRational val, NodePool& pool);
-template const Metadata& Rational::memoiseRational<false,false>(NativeRational val, NodePool& pool);
+template const Metadata& Rational::memoiseRationalDynamic<true,true>(NativeRational val, NodePool& pool);
+template const Metadata& Rational::memoiseRationalDynamic<false,true>(NativeRational val, NodePool& pool);
+template const Metadata& Rational::memoiseRationalDynamic<true,false>(NativeRational val, NodePool& pool);
+template const Metadata& Rational::memoiseRationalDynamic<false,false>(NativeRational val, NodePool& pool);
 
 static constexpr size_t mp_limbs_in_u64 = sizeof(uint64_t) / sizeof(mp_limb_t);
 

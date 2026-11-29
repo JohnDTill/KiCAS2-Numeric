@@ -20,30 +20,6 @@ NaryNode::NaryNode(
     for(size_t i = nargs; i-->0;) args[i] = kids[i];
 }
 
-std::span<const Metadata* const> NaryNode::kids() const noexcept {
-    return std::span(args, nargs);
-}
-
-const Metadata& NaryNode::front() const NOEXCEPT_IN_RELEASE {
-    ASSERT(nargs >= 1);
-    return *args[0];
-}
-
-std::span<const Metadata* const> NaryNode::kidsFrom2nd() const NOEXCEPT_IN_RELEASE {
-    ASSERT(nargs >= 1);
-    return std::span(args+1, nargs-1);
-}
-
-const Metadata& NaryNode::second() const NOEXCEPT_IN_RELEASE {
-    ASSERT(nargs >= 2);
-    return *args[1];
-}
-
-std::span<const Metadata* const> NaryNode::kidsFrom3rd() const NOEXCEPT_IN_RELEASE {
-    ASSERT(nargs >= 2);
-    return std::span(args+2, nargs-2);
-}
-
 template<Type type>
 const NaryNode& Nary::createNary(std::span<const Metadata* const> kids, NodePool& pool) {
     ASSERT(isNary(type));

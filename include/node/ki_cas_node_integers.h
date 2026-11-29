@@ -116,10 +116,21 @@ private:
     }
 
     template<bool is_positive=true>
-    static const NativeIntegerNode& createInt(uint64_t val, NodePool& pool);
+    static const NativeIntegerNode& createInt(uint64_t val, NodePool& pool) {
+        if(isStaticallyMemoised<is_positive>(val)) [[likely]]
+            return getStaticMemoised<is_positive>(val);
+        return createIntNoMemoise<is_positive>(val, pool);
+    }
 
     template<bool is_positive=true>
-    static const NativeIntegerNode& memoiseInt(uint64_t val, NodePool& pool);
+    static const NativeIntegerNode& memoiseIntDynamic(uint64_t val, NodePool& pool);
+
+    template<bool is_positive=true>
+    static const NativeIntegerNode& memoiseInt(uint64_t val, NodePool& pool) {
+        if(isStaticallyMemoised<is_positive>(val)) [[likely]]
+            return getStaticMemoised<is_positive>(val);
+        return memoiseIntDynamic<is_positive>(val, pool);
+    }
 
     template<bool is_positive>
     static const NativeIntegerNode& memoiseIntNodeWithCopy(const NativeIntegerNode& node, NodePool& pool);

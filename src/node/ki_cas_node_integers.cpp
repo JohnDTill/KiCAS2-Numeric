@@ -25,19 +25,6 @@ const NativeIntegerNode& Integer::createIntNoMemoise(uint64_t val, NodePool& poo
 template const NativeIntegerNode& Integer::createIntNoMemoise<false>(uint64_t val, NodePool& pool);
 template const NativeIntegerNode& Integer::createIntNoMemoise<true>(uint64_t val, NodePool& pool);
 
-template<bool is_positive>
-const NativeIntegerNode& Integer::createInt(uint64_t val, NodePool& pool) {
-    const bool is_statically_memoised = is_positive
-        ? isStaticallyMemoisedPos(val)
-        : isStaticallyMemoisedNeg(val);
-    if(is_statically_memoised) [[likely]]
-        return getStaticMemoised<is_positive>(val);
-    else
-        return createIntNoMemoise<is_positive>(val, pool);
-}
-template const NativeIntegerNode& Integer::createInt<false>(uint64_t val, NodePool& pool);
-template const NativeIntegerNode& Integer::createInt<true>(uint64_t val, NodePool& pool);
-
 template<bool make_copy, bool owns_lifetime>
 const BigIntegerNode& Integer::createInt(__mpz_struct val, NodePool& pool) {
     static_assert(owns_lifetime || !make_copy);  // Copy w/out tracking is invalid
@@ -61,17 +48,16 @@ template const BigIntegerNode& Integer::createInt<false,true>(__mpz_struct val, 
 template const BigIntegerNode& Integer::createInt<true,true>(__mpz_struct val, NodePool& pool);
 
 template<bool is_positive>
-const NativeIntegerNode& Integer::memoiseInt(uint64_t val, NodePool& pool) {
-    if(isStaticallyMemoised<is_positive>(val))  [[likely]]
-        return getStaticMemoised<is_positive>(val);
+const NativeIntegerNode& Integer::memoiseIntDynamic(uint64_t val, NodePool& pool) {
+    ASSERT(!isStaticallyMemoised<is_positive>(val));
 
     constexpr Type type = is_positive ? TypeIntNativePos : TypeIntNativeNeg;
     return pool.int_manager.memoised_native.getOrCreate(
         NativeIntKey{val, type},
         [&]() -> const NativeIntegerNode& { return createIntNoMemoise<is_positive>(val, pool); });
 }
-template const NativeIntegerNode& Integer::memoiseInt<false>(uint64_t val, NodePool& pool);
-template const NativeIntegerNode& Integer::memoiseInt<true>(uint64_t val, NodePool& pool);
+template const NativeIntegerNode& Integer::memoiseIntDynamic<false>(uint64_t val, NodePool& pool);
+template const NativeIntegerNode& Integer::memoiseIntDynamic<true>(uint64_t val, NodePool& pool);
 
 template<bool make_copy, bool owns_lifetime>
 const Metadata& Integer::memoiseInt(__mpz_struct val, NodePool& pool) {
