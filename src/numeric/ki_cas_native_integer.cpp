@@ -140,14 +140,7 @@ uint64_t knownfit_str2int(std::string_view str) noexcept {
     return ans;
 }
 
-#if (!defined(__x86_64__) && !defined(__aarch64__) && !defined(_WIN64)) || !defined(_MSC_VER)
-union WideUnion {
-    DoubleInt words;
-    WideType whole;
-
-    WideUnion(WideType whole) noexcept : whole(whole) {}
-};
-
+#ifdef __SIZEOF_INT128__
 DoubleInt knownfit_str2wideint(std::string_view str) noexcept {
     assert(!str.empty());
     #ifndef NDEBUG
@@ -158,7 +151,7 @@ DoubleInt knownfit_str2wideint(std::string_view str) noexcept {
     const char* end = iter + str.size();
     WideType ans = (*iter - '0');
     while(++iter != end) ans = ans * 10 + (*iter - '0');
-    return WideUnion(ans).words;
+    return DoubleInt{static_cast<uint64_t>(ans), static_cast<uint64_t>(ans >> 64)};
 }
 #endif
 

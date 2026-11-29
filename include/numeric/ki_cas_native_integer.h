@@ -44,22 +44,12 @@ bool ckd_str2int(uint64_t* result, std::string_view str) noexcept;
 /// Incudes debug assertion that the conversion does not overflow.
 uint64_t knownfit_str2int(std::string_view str) noexcept;
 
-#if (!defined(__x86_64__) && !defined(__aarch64__) && !defined(_WIN64)) || !defined(_MSC_VER)
-
-#if !defined(__x86_64__) && !defined(__aarch64__) && !defined(_WIN64)
-typedef uint64_t WideType;
-#else
-typedef __uint128_t WideType;
-#endif
+#ifdef __SIZEOF_INT128__
+using WideType = __uint128_t;
 
 struct DoubleInt {
-    #if __BYTE_ORDER__ == __ORDER_LITTLE_ENDIAN__
     uint64_t low;
     uint64_t high;
-    #else
-    uint64_t high;
-    uint64_t low;
-    #endif
 };
 
 /// Set an integer from a string of the form `['0' - '9']+`.

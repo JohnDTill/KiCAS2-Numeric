@@ -17,7 +17,7 @@ jobs:
             triplet: x64-linux-dynamic
           - os: macos-latest
             compiler: clang
-            triplet: x64-osx-dynamic
+            triplet: arm64-osx-dynamic
           - os: windows-latest
             compiler: msvc
             triplet: x64-windows-dynamic

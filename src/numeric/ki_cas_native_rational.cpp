@@ -3,36 +3,42 @@
 #include "ki_cas_native_integer.h"
 #include <bit>
 #include <cassert>
+#include <cstdint>
 #include <limits>
 #include <numeric>
+#include <utility>
 
-#if !defined(__x86_64__) && !defined(__aarch64__) && !defined(_WIN64)  // 32-bit
-static_assert(sizeof(uint64_t)*8 == 32);
-#include <cstdint>
-#endif
-
-#if defined(_MSC_VER) && defined(_M_ARM64)  // 64-bit ARM MSVC
-// MSVC on arm64 does not have any way to multiply 128-bit numbers using intrinsics.
-// We would rather create this function than include boost_multiprecision.
-inline uint64_t _umul128(uint64_t a, uint64_t b, uint64_t* result_high) {
-    uint64_t a_lo = static_cast<uint32_t>(a);
-    uint64_t a_hi = a >> 32;
-    uint64_t b_lo = static_cast<uint32_t>(b);
-    uint64_t b_hi = b >> 32;
-
-    uint64_t p0 = a_lo * b_lo;
-    uint64_t p1 = a_lo * b_hi;
-    uint64_t p2 = a_hi * b_lo;
-    uint64_t p3 = a_hi * b_hi;
-
-    uint64_t mid = (p0 >> 32) + static_cast<uint32_t>(p1) + static_cast<uint32_t>(p2);
-
-    *result_high = p3 + (p1 >> 32) + (p2 >> 32) + (mid >> 32);
-    return (p0 & 0xffffffffull) | (mid << 32);
-}
+#if defined(_MSC_VER) && defined(_M_X64)
+#include <intrin.h>
 #endif
 
 namespace KiCAS2 {
+
+static inline std::pair<uint64_t, uint64_t> mul64x64(uint64_t a, uint64_t b) noexcept {
+#if defined(__SIZEOF_INT128__)
+    const __uint128_t prod = static_cast<__uint128_t>(a) * b;
+    return {static_cast<uint64_t>(prod >> 64), static_cast<uint64_t>(prod)};
+#elif defined(_MSC_VER) && defined(_M_X64)
+    uint64_t hi;
+    const uint64_t lo = _umul128(a, b, &hi);
+    return {hi, lo};
+#else
+    const uint64_t a_lo = static_cast<uint32_t>(a);
+    const uint64_t a_hi = a >> 32;
+    const uint64_t b_lo = static_cast<uint32_t>(b);
+    const uint64_t b_hi = b >> 32;
+
+    const uint64_t p0 = a_lo * b_lo;
+    const uint64_t p1 = a_lo * b_hi;
+    const uint64_t p2 = a_hi * b_lo;
+    const uint64_t p3 = a_hi * b_hi;
+
+    const uint64_t mid = (p0 >> 32) + static_cast<uint32_t>(p1) + static_cast<uint32_t>(p2);
+    const uint64_t hi = p3 + (p1 >> 32) + (p2 >> 32) + (mid >> 32);
+    const uint64_t lo = (p0 & 0xffffffffull) | (mid << 32);
+    return {hi, lo};
+#endif
+}
 
 NativeRational::operator long double() const noexcept {
     return static_cast<long double>(num) / static_cast<long double>(den);
@@ -112,24 +118,7 @@ bool operator<=(uint64_t a, NativeRational b) noexcept {
 
 bool operator==(NativeRational a, NativeRational b) noexcept {
     // a/b == c/d  ⇒  a*d == c*b
-    // Widen so that overflow is never an issue
-
-#if defined( _WIN64 ) && defined(_MSC_VER)  // 64-bit MSVC
-    uint64_t a_num_times_b_den_high;
-    const uint64_t a_num_times_b_den_low = _umul128(a.num, b.den, &a_num_times_b_den_high);
-    uint64_t b_num_times_a_den_high;
-    const uint64_t b_num_times_a_den_low = _umul128(b.num, a.den, &b_num_times_a_den_high);
-
-    return a_num_times_b_den_high == b_num_times_a_den_high
-           && a_num_times_b_den_low == b_num_times_a_den_low;
-#elif defined(__x86_64__) || defined(__aarch64__)  // 64-bit GCC or Clang
-    return static_cast<__uint128_t>(a.num) * static_cast<__uint128_t>(b.den)
-           == static_cast<__uint128_t>(b.num) * static_cast<__uint128_t>(a.den);
-#else  // 32-bit
-    static_assert(sizeof(uint64_t)*8 == 32);
-    return static_cast<uint64_t>(a.num) * static_cast<uint64_t>(b.den)
-           == static_cast<uint64_t>(b.num) * static_cast<uint64_t>(a.den);
-#endif
+    return mul64x64(a.num, b.den) == mul64x64(b.num, a.den);
 }
 
 bool operator!=(NativeRational a, NativeRational b) noexcept {
@@ -138,46 +127,12 @@ bool operator!=(NativeRational a, NativeRational b) noexcept {
 
 bool operator>(NativeRational a, NativeRational b) noexcept {
     // a/b > c/d  ⇒  a*d > c*b
-    // Widen so that overflow is never an issue
-
-#if defined( _WIN64 ) && defined(_MSC_VER)  // 64-bit MSVC
-    uint64_t a_num_times_b_den_high;
-    const uint64_t a_num_times_b_den_low = _umul128(a.num, b.den, &a_num_times_b_den_high);
-    uint64_t b_num_times_a_den_high;
-    const uint64_t b_num_times_a_den_low = _umul128(b.num, a.den, &b_num_times_a_den_high);
-
-    return a_num_times_b_den_high > b_num_times_a_den_high
-           || (a_num_times_b_den_high == b_num_times_a_den_high && a_num_times_b_den_low > b_num_times_a_den_low);
-#elif defined(__x86_64__) || defined(__aarch64__)  // 64-bit GCC or Clang
-    return static_cast<__uint128_t>(a.num) * static_cast<__uint128_t>(b.den)
-           > static_cast<__uint128_t>(b.num) * static_cast<__uint128_t>(a.den);
-#else  // 32-bit
-    static_assert(sizeof(uint64_t)*8 == 32);
-    return static_cast<uint64_t>(a.num) * static_cast<uint64_t>(b.den)
-           > static_cast<uint64_t>(b.num) * static_cast<uint64_t>(a.den);
-#endif
+    return mul64x64(a.num, b.den) > mul64x64(b.num, a.den);
 }
 
 bool operator>=(NativeRational a, NativeRational b) noexcept {
     // a/b ≥ c/d  ⇒  a*d ≥ c*b
-    // Widen so that overflow is never an issue
-
-#if defined( _WIN64 ) && defined(_MSC_VER)  // 64-bit MSVC
-    uint64_t a_num_times_b_den_high;
-    const uint64_t a_num_times_b_den_low = _umul128(a.num, b.den, &a_num_times_b_den_high);
-    uint64_t b_num_times_a_den_high;
-    const uint64_t b_num_times_a_den_low = _umul128(b.num, a.den, &b_num_times_a_den_high);
-
-    return a_num_times_b_den_high > b_num_times_a_den_high
-           || (a_num_times_b_den_high == b_num_times_a_den_high && a_num_times_b_den_low >= b_num_times_a_den_low);
-#elif defined(__x86_64__) || defined(__aarch64__)  // 64-bit GCC or Clang
-    return static_cast<__uint128_t>(a.num) * static_cast<__uint128_t>(b.den)
-           >= static_cast<__uint128_t>(b.num) * static_cast<__uint128_t>(a.den);
-#else  // 32-bit
-    static_assert(sizeof(uint64_t)*8 == 32);
-    return static_cast<uint64_t>(a.num) * static_cast<uint64_t>(b.den)
-           >= static_cast<uint64_t>(b.num) * static_cast<uint64_t>(a.den);
-#endif
+    return mul64x64(a.num, b.den) >= mul64x64(b.num, a.den);
 }
 
 bool operator<(NativeRational a, NativeRational b) noexcept {
@@ -427,18 +382,16 @@ constexpr uint64_t powers_of_ten[] = {
     10000000,
     100000000,
     1000000000uLL,
-#if defined(__x86_64__) || defined(__aarch64__) || defined( _WIN64 )  // 64-bit
-    10000000000,
-    100000000000,
-    1000000000000,
-    10000000000000,
-    100000000000000,
-    1000000000000000,
-    10000000000000000,
-    100000000000000000,
-    1000000000000000000,
+    10000000000uLL,
+    100000000000uLL,
+    1000000000000uLL,
+    10000000000000uLL,
+    100000000000000uLL,
+    1000000000000000uLL,
+    10000000000000000uLL,
+    100000000000000000uLL,
+    1000000000000000000uLL,
     10000000000000000000uLL,
-#endif
 };
 
 // Check this rather than specify it to make sure the macro worked
@@ -456,18 +409,16 @@ constexpr uint64_t powers_of_five[] = {
     390625,
     1953125,
     9765625uLL,
-#if defined(__x86_64__) || defined(__aarch64__) || defined( _WIN64 )  // 64-bit
-    48828125,
-    244140625,
-    1220703125,
-    6103515625,
-    30517578125,
-    152587890625,
-    762939453125,
-    3814697265625,
-    19073486328125,
+    48828125uLL,
+    244140625uLL,
+    1220703125uLL,
+    6103515625uLL,
+    30517578125uLL,
+    152587890625uLL,
+    762939453125uLL,
+    3814697265625uLL,
+    19073486328125uLL,
     95367431640625uLL,
-#endif
 };
 static_assert(sizeof(powers_of_five)/sizeof(uint64_t) == std::numeric_limits<uint64_t>::digits10+2);
 

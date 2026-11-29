@@ -26,7 +26,7 @@ constexpr size_t powers_of_ten[] = {
     10000000,
     100000000,
     1000000000uLL,
-#if defined(__x86_64__) || defined(__aarch64__) || defined( _WIN64 )  // 64-bit
+#if SIZE_MAX > 0xFFFFFFFFULL  // 64-bit
     10000000000,
     100000000000,
     1000000000000,
@@ -64,7 +64,7 @@ void mpz_init_set_strview(mpz_t f, std::string_view str) {
 
     if(str.size() <= std::numeric_limits<size_t>::digits10){
         mpz_init_set_u64(f, knownfit_str2int(str));
-    #if (!defined(__x86_64__) && !defined(__aarch64__) && !defined(_WIN64)) || !defined(_MSC_VER)
+    #ifdef __SIZEOF_INT128__
     }else if(str.size() <= std::numeric_limits<WideType>::digits10){
         const DoubleInt val = knownfit_str2wideint(str);
         fmpz ptr = 0;
@@ -94,7 +94,7 @@ fmpz fmpz_from_strview(std::string_view str) {
 
     if(str.size() < COEFF_MAX_DIGITS){
         return knownfit_str2int(str);
-#if (!defined(__x86_64__) && !defined(__aarch64__) && !defined(_WIN64)) || !defined(_MSC_VER)
+#ifdef __SIZEOF_INT128__
     }else if(str.size() <= std::numeric_limits<WideType>::digits10){
         const DoubleInt val = knownfit_str2wideint(str);
         fmpz f = 0;
@@ -362,9 +362,9 @@ fmpq fmpq_from_scientific_str(std::string_view str) {
 
     fmpz tenPower = 0;
 
-    size_t native_exp;
-    if(ckd_str2int(&native_exp, exp_digits) == false){
-        fmpz_10_pow_ui(&tenPower, native_exp);
+    uint64_t native_exp;
+    if(ckd_str2int(&native_exp, exp_digits) == false && native_exp <= std::numeric_limits<ulong>::max()){
+        fmpz_10_pow_ui(&tenPower, static_cast<ulong>(native_exp));
     }else{
         fmpz exp = fmpz_from_strview(exp_digits);
         fmpz_10_pow_fmpz(&tenPower, &exp);
@@ -462,6 +462,7 @@ bool isAllGmpMemoryFreed() noexcept {
 }
 
 bool isAllGmpMemoryFreed_resetIfNot() noexcept {
+    flint_cleanup();
     std::lock_guard<std::mutex> lock(allocation_mutex);
     const bool all_freed = allocated_memory.empty();
     if(!all_freed) allocated_memory.clear();
