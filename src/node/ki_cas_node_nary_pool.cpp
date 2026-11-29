@@ -96,7 +96,7 @@ bool NaryEqualityUnorderedNonunique::operator()(
     return true;
 }
 
-// TODO: I am struggling to figure out the new paradigm
+// EVENTUALLY: I am struggling to figure out the new paradigm
 // You want things to be as general as possible, e.g. removing duplicates can operate on a span
 // However, flattening needs some capacity to grow (to make existing items adjacent)
 
@@ -121,7 +121,7 @@ std::span<const Metadata*> removeDuplicatesInPlace(
     return std::span(args.data(), args.size() - num_removed);
 }
 
-// TODO: this list grows! This isn't just a span
+// EVENTUALLY: this list grows! This isn't just a span
 // void Ctx::flatten(Op op, StackIndex frame_start) alloc_except {
 //     for(StackIndex i = frameEndIndex(); i-->frame_start;){
 //         NodeIndex child = stack[i];

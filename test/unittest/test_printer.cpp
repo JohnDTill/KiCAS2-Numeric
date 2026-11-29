@@ -280,7 +280,7 @@ TEST_CASE( "Power" ) {
         REQUIRE(out == "⁜frac⏴1⏵⏴⁜sqrt⏴π⏵⏵");
     }
 
-    // TODO: should this be a path?
+    // EVENTUALLY: should this be a path?
     // SECTION("ᵉ√2"){
     //     const BinaryNode& exponent = Binary::createBinary<TypeScalarPower>(E, *neg_1, pool);
     //     const BinaryNode& n = Binary::createBinary<TypeScalarPower>(*_2, exponent, pool);

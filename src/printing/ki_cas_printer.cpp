@@ -112,7 +112,7 @@ static void multiplicationAppendTypeset(std::string& out, const Metadata& node, 
     }else{
         appendTypeset<is_term>(out, n.front(), ctx);
         for(const auto kid : n.kidsFrom2nd()){
-            // out += "*";  // TODO: how to specify mul format?
+            // out += "*";  // EVENTUALLY: how to specify mul format?
             appendTypeset(out, *kid, ctx);
         }
     }
