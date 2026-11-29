@@ -279,23 +279,23 @@ TEST_CASE( "memoiseIntWithReference" ){
 
 TEST_CASE( "memoiseIntWithOwnership - big arg, small path" ) {
     __mpz_struct val;
-    mpz_init_set_u64(&val, std::numeric_limits<size_t>::max());
+    mpz_init_set_u64(&val, std::numeric_limits<uint64_t>::max());
 
     {
         NodePool pool;
         const auto& node_with_orig = Integer::memoiseIntWithOwnership(val, pool);
-        REQUIRE(NativeIntegerNode::downcast(node_with_orig).payload == std::numeric_limits<size_t>::max());
+        REQUIRE(NativeIntegerNode::downcast(node_with_orig).payload == std::numeric_limits<uint64_t>::max());
 
         // Memoised value is retrieved for subsequent lookups
         __mpz_struct val2;
-        mpz_init_set_u64(&val2, std::numeric_limits<size_t>::max());
+        mpz_init_set_u64(&val2, std::numeric_limits<uint64_t>::max());
         REQUIRE(Integer::memoiseIntWithOwnership(val2, pool) == node_with_orig);
 
-        REQUIRE(Integer::memoiseIntPositive(std::numeric_limits<size_t>::max(), pool) == node_with_orig);
+        REQUIRE(Integer::memoiseIntPositive(std::numeric_limits<uint64_t>::max(), pool) == node_with_orig);
 
         // Different value is memoised
         __mpz_struct val3;
-        mpz_init_set_u64(&val3, std::numeric_limits<size_t>::max()-1);
+        mpz_init_set_u64(&val3, std::numeric_limits<uint64_t>::max()-1);
         REQUIRE(Integer::memoiseIntWithOwnership(val3, pool) != node_with_orig);
     }
 
@@ -305,11 +305,11 @@ TEST_CASE( "memoiseIntWithOwnership - big arg, small path" ) {
 
 TEST_CASE( "memoiseIntNodeWithCopy - big arg, small path" ) {
     __mpz_struct val;
-    mpz_init_set_u64(&val, std::numeric_limits<size_t>::max());
+    mpz_init_set_u64(&val, std::numeric_limits<uint64_t>::max());
     const NativeIntegerNode* node_with_copy = nullptr;
 
     __mpz_struct val2;
-    mpz_init_set_u64(&val2, std::numeric_limits<size_t>::max());
+    mpz_init_set_u64(&val2, std::numeric_limits<uint64_t>::max());
 
     {
         NodePool outer_pool;
@@ -325,12 +325,12 @@ TEST_CASE( "memoiseIntNodeWithCopy - big arg, small path" ) {
 
             // Memoised value is retrieved for subsequent lookups
             REQUIRE(&Integer::memoiseIntWithOwnership(val2, outer_pool) == &node_with_copy->metadata);
-            REQUIRE(&Integer::memoiseIntPositive(std::numeric_limits<size_t>::max(), outer_pool) == node_with_copy);
+            REQUIRE(&Integer::memoiseIntPositive(std::numeric_limits<uint64_t>::max(), outer_pool) == node_with_copy);
         }
 
         // Value can be read when lifetime of original expires because
         // it was copied to outer context
-        REQUIRE(node_with_copy->payload == std::numeric_limits<size_t>::max());
+        REQUIRE(node_with_copy->payload == std::numeric_limits<uint64_t>::max());
     }
 
     // All memory is freed

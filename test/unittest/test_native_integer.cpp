@@ -8,7 +8,7 @@
 
 using namespace KiCAS2;
 
-static constexpr size_t MAX = std::numeric_limits<size_t>::max();
+static constexpr uint64_t MAX = std::numeric_limits<uint64_t>::max();
 
 #ifdef CONFIRM_32BIT_COMPILATION
 #include <iostream>
@@ -19,7 +19,7 @@ TEST_CASE( "confirm_32bit" ) {
 #endif
 
 TEST_CASE( "ckd_add" ) {
-    size_t result;
+    uint64_t result;
 
     REQUIRE_FALSE(ckd_add(&result, 0, 0));
     REQUIRE(result == 0);
@@ -39,7 +39,7 @@ TEST_CASE( "ckd_add" ) {
 }
 
 TEST_CASE( "ckd_mul" ) {
-    size_t result;
+    uint64_t result;
 
     REQUIRE_FALSE(ckd_mul(&result, 0, 0));
     REQUIRE(result == 0);
@@ -62,7 +62,7 @@ TEST_CASE( "ckd_mul" ) {
 }
 
 TEST_CASE( "ckd_sqrt" ) {
-    size_t result;
+    uint64_t result;
 
     REQUIRE_FALSE(ckd_sqrt(&result, 0));
     REQUIRE(result == 0);
@@ -76,29 +76,29 @@ TEST_CASE( "ckd_sqrt" ) {
     REQUIRE(true == ckd_sqrt(&result, 2));
     REQUIRE(true == ckd_sqrt(&result, 3));
 
-    constexpr size_t max_squarable_number = MAX >> (sizeof(size_t)*8/2);
+    constexpr uint64_t max_squarable_number = MAX >> (sizeof(uint64_t)*8/2);
     REQUIRE_FALSE(ckd_sqrt(&result, max_squarable_number * max_squarable_number));
     REQUIRE(result == max_squarable_number);
 
-    for(size_t i = max_squarable_number - 10; i < max_squarable_number; i++){
+    for(uint64_t i = max_squarable_number - 10; i < max_squarable_number; i++){
         REQUIRE_FALSE(ckd_sqrt(&result, i * i));
         REQUIRE(result == i);
     }
 }
 
-/* This is feasible for 64-bit size_t, but a ~1hr runtime. */
+/* This is feasible for 64-bit uint64_t, but a ~1hr runtime. */
 // TEST_CASE( "ckd_sqrt (Exhaustive)" ) {
-//     size_t result;
-//     constexpr size_t max_squarable_number = MAX >> (sizeof(size_t)*8/2);
-//     for (size_t i = 0; i <= max_squarable_number; i++){
-//         const size_t square = i * i;
+//     uint64_t result;
+//     constexpr uint64_t max_squarable_number = MAX >> (sizeof(uint64_t)*8/2);
+//     for (uint64_t i = 0; i <= max_squarable_number; i++){
+//         const uint64_t square = i * i;
 //         REQUIRE_FALSE(ckd_sqrt(&result, square));
 //         REQUIRE(result == i);
 //     }
 // }
 
 TEST_CASE( "ckd_cbrt" ) {
-    size_t result;
+    uint64_t result;
 
     REQUIRE_FALSE(ckd_cbrt(&result, 0));
     REQUIRE(result == 0);
@@ -116,22 +116,22 @@ TEST_CASE( "ckd_cbrt" ) {
     REQUIRE(true == ckd_cbrt(&result, 3));
     REQUIRE(true == ckd_cbrt(&result, 4));
 
-    const size_t max_cubeable_number = std::cbrtl(static_cast<long double>(MAX));
+    const uint64_t max_cubeable_number = static_cast<uint64_t>(std::cbrtl(static_cast<long double>(MAX)));
     REQUIRE_FALSE(ckd_cbrt(&result, max_cubeable_number * max_cubeable_number * max_cubeable_number));
     REQUIRE(result == max_cubeable_number);
 
-    for(size_t i = max_cubeable_number - 10; i < max_cubeable_number; i++){
+    for(uint64_t i = max_cubeable_number - 10; i < max_cubeable_number; i++){
         REQUIRE_FALSE(ckd_cbrt(&result, i * i * i));
         REQUIRE(result == i);
     }
 }
 
 TEST_CASE( "ckd_cbrt (Exhaustive)" ) {
-    size_t result;
-    const size_t max_cubeable_number = std::cbrtl(static_cast<long double>(MAX));
-    std::optional<size_t> failing_number = std::nullopt;
+    uint64_t result;
+    const uint64_t max_cubeable_number = static_cast<uint64_t>(std::cbrtl(static_cast<long double>(MAX)));
+    std::optional<uint64_t> failing_number = std::nullopt;
 
-    for (size_t i = 0; i <= max_cubeable_number; i++){
+    for (uint64_t i = 0; i <= max_cubeable_number; i++){
         const bool no_int_root = ckd_cbrt(&result, i*i*i);
         const bool incorrect = (result != i);
 
@@ -145,7 +145,7 @@ TEST_CASE( "ckd_cbrt (Exhaustive)" ) {
 }
 
 TEST_CASE( "ckd_nrt" ) {
-    size_t result;
+    uint64_t result;
 
     REQUIRE_FALSE(ckd_nrt(&result, 0, 4));
     REQUIRE(result == 0);
@@ -163,7 +163,7 @@ TEST_CASE( "ckd_nrt" ) {
     REQUIRE(true == ckd_nrt(&result, 3, 4));
     REQUIRE(true == ckd_nrt(&result, 4, 4));
 
-    constexpr size_t max_exponent = sizeof(size_t)*8 - 1;
+    constexpr uint64_t max_exponent = sizeof(uint64_t)*8 - 1;
     REQUIRE_FALSE(ckd_nrt(&result, 1uLL << max_exponent, max_exponent));
     REQUIRE(result == 2);
 
@@ -171,16 +171,16 @@ TEST_CASE( "ckd_nrt" ) {
 }
 
 TEST_CASE( "ckd_nrt (Exhaustive)" ) {
-    size_t result;
-    constexpr size_t max_exponent = sizeof(size_t)*8 - 1;
-    std::optional<std::pair<size_t, size_t>> failing_nrt = std::nullopt;
+    uint64_t result;
+    constexpr uint64_t max_exponent = sizeof(uint64_t)*8 - 1;
+    std::optional<std::pair<uint64_t, uint64_t>> failing_nrt = std::nullopt;
 
-    for(size_t exp = 4; exp <= max_exponent; exp++){
+    for(uint64_t exp = 4; exp <= max_exponent; exp++){
         constexpr double fudge_factor = 1e-6;  // This keeps solving as 2^64, which is out of range
-        const size_t max_base = std::pow(MAX, 1.0/exp) - fudge_factor;
+        const uint64_t max_base = static_cast<uint64_t>(std::pow(MAX, 1.0/exp) - fudge_factor);
 
-        for(size_t base = 0; base <= max_base; base++){
-            const size_t arg = knownfit_pow(base, exp);
+        for(uint64_t base = 0; base <= max_base; base++){
+            const uint64_t arg = knownfit_pow(base, exp);
 
             const bool no_int_root = ckd_nrt(&result, arg, exp);
             const bool incorrect = (result != base);
@@ -198,25 +198,25 @@ TEST_CASE( "ckd_nrt (Exhaustive)" ) {
 }
 
 TEST_CASE( "ckd_pow" ) {
-    size_t result;
+    uint64_t result;
 
     REQUIRE_FALSE(ckd_pow(&result, 2, 3));
     REQUIRE(result == 8);
 
-    REQUIRE_FALSE(ckd_pow(&result, 2, sizeof(size_t)*8-1));
-    REQUIRE(result == (1uLL << (sizeof(size_t)*8-1)));
+    REQUIRE_FALSE(ckd_pow(&result, 2, sizeof(uint64_t)*8-1));
+    REQUIRE(result == (1uLL << (sizeof(uint64_t)*8-1)));
 
-    REQUIRE(true == ckd_pow(&result, 2, sizeof(size_t)*8));
+    REQUIRE(true == ckd_pow(&result, 2, sizeof(uint64_t)*8));
 }
 
 TEST_CASE( "ckd_pow (More thorough)" ) {
-    size_t result;
-    constexpr size_t max_exp = sizeof(size_t)*8-1;
-    std::optional<std::pair<size_t, size_t>> failing_pow = std::nullopt;
+    uint64_t result;
+    constexpr uint64_t max_exp = sizeof(uint64_t)*8-1;
+    std::optional<std::pair<uint64_t, uint64_t>> failing_pow = std::nullopt;
 
-    for(size_t exp = 2; exp <= max_exp; exp++){
+    for(uint64_t exp = 2; exp <= max_exp; exp++){
         constexpr double fudge_factor = 1e-6;  // This keeps solving as 2^64, which is out of range
-        const size_t max_base = std::pow(MAX, 1.0/exp) - fudge_factor;
+        const uint64_t max_base = static_cast<uint64_t>(std::pow(MAX, 1.0/exp) - fudge_factor);
 
         const bool overflow = ckd_pow(&result, max_base, exp);
         const bool incorrect = !overflow && knownfit_pow(max_base, exp) != result;
@@ -251,7 +251,7 @@ TEST_CASE( "write_native_int" ) {
 }
 
 TEST_CASE( "ckd_str2int" ) {
-    size_t result;
+    uint64_t result;
 
     REQUIRE_FALSE(ckd_str2int(&result, "0"));
     REQUIRE(result == 0);
@@ -272,7 +272,7 @@ TEST_CASE( "ckd_str2int" ) {
 }
 
 TEST_CASE( "ckd_str2int_valid_region" ) {
-    size_t result;
+    uint64_t result;
 
     std::string str("1234");
     std::string_view view(str.data()+1, 2);
