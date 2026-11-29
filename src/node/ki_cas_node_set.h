@@ -22,7 +22,9 @@ inline constexpr size_t hashU64(uint64_t x) noexcept {
 }
 
 inline size_t hashPtr(const void* p) noexcept {
-    return hashU64(reinterpret_cast<uintptr_t>(p));
+    uint64_t x = reinterpret_cast<uintptr_t>(p);
+    x = (x ^ (x >> 32)) * 0x9e3779b97f4a7c15ULL;
+    return static_cast<size_t>(x ^ (x >> 32));
 }
 
 /// Append-only open-addressed hash set for canonical node pointers.
