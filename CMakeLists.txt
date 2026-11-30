@@ -19,7 +19,6 @@ set(SRC ${CMAKE_CURRENT_SOURCE_DIR}/src)
 
 include_directories(${INC})
 include_directories(${SRC})
-include_directories(${SRC}/external)
 include_directories(${SRC}/generated)
 include_directories(${INC}/node)
 include_directories(${SRC}/node)
