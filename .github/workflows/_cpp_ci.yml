@@ -67,11 +67,11 @@ jobs:
         shell: bash
         run: |
           if [[ "${{ matrix.compiler }}" == "gcc" ]]; then
-            export CC=gcc
-            export CXX=g++
+            echo "CC=gcc" >> "$GITHUB_ENV"
+            echo "CXX=g++" >> "$GITHUB_ENV"
           elif [[ "${{ matrix.compiler }}" == "clang" ]]; then
-            export CC=clang
-            export CXX=clang++
+            echo "CC=clang" >> "$GITHUB_ENV"
+            echo "CXX=clang++" >> "$GITHUB_ENV"
           fi
 
           mkdir -p "${GITHUB_WORKSPACE}/vcpkg_binary_cache"
