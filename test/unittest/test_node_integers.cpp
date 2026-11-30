@@ -51,7 +51,7 @@ template<bool is_positive>
 void memoisedRangeCheck(int64_t val, NodePool& pool){
     __mpz_struct big_val;
     if(is_positive) mpz_init_set_u64(&big_val, val);
-    else mpz_init_set_si(&big_val, -val);
+    else mpz_init_set_si(&big_val, static_cast<long>(-val));
 
     const NativeIntegerNode& expected = IntegerTestAccessor::getStaticMemoised<is_positive>(val);
     REQUIRE_NO_COUNT(&IntegerTestAccessor::createInt<is_positive>(val, pool) == &expected);

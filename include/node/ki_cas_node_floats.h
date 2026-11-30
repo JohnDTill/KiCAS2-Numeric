@@ -15,7 +15,7 @@ struct FloatNode {
     Metadata metadata;
     FloatingPoint payload;
 
-    constexpr FloatNode(size_t node_index, FloatingPoint payload) noexcept
+    constexpr FloatNode(uint32_t node_index, FloatingPoint payload) noexcept
         : metadata(Metadata(node_index, TypeFloat)), payload(payload) {}
 
     constexpr operator Metadata&() noexcept { return metadata; }

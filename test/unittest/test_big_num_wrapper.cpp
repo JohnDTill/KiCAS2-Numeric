@@ -100,7 +100,7 @@ TEST_CASE( "mpz_sizeinbase10upperbound" ) {
     REQUIRE(mpz_sizeinbase10upperbound(val) >= mpz_sizeinbase(val, 10));
     mpz_clear(val);
 
-    mpz_init_set_si(val, MAX);
+    mpz_init_set_u64(val, MAX);
     REQUIRE(mpz_sizeinbase10upperbound(val) >= mpz_sizeinbase(val, 10));
     mpz_clear(val);
 

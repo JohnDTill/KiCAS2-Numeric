@@ -14,7 +14,7 @@ static bool areKidsInPool(std::span<const Metadata* const> kids, NodePool& pool)
 #endif
 
 NaryNode::NaryNode(
-    size_t node_index, Type type, std::span<const Metadata* const> kids) NOEXCEPT_IN_RELEASE
+    uint32_t node_index, Type type, std::span<const Metadata* const> kids) NOEXCEPT_IN_RELEASE
     : metadata(Metadata(node_index, type)), nargs(kids.size()) {
     ASSERT(isNary(type));
     for(size_t i = nargs; i-->0;) args[i] = kids[i];

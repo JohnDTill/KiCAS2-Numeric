@@ -33,7 +33,7 @@ struct NodePool {
     NodePoolNaryManager nary_manager;
 
     // General management
-    size_t num_nodes =
+    uint32_t num_nodes =
         #include "ki_cas_constexpr_memoised_node_codegen_cnt_static_memoised.inc"
     ;
 

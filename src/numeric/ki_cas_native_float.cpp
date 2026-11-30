@@ -25,7 +25,7 @@ void write_float(std::string& str, FloatingPoint val) {
 #if !defined(__GNUC__) || __GNUC__ > 8
     constexpr size_t max_digits = std::numeric_limits<FloatingPoint>::max_digits10 + 8;
     char buffer[max_digits];
-    const std::to_chars_result result = std::to_chars(buffer, buffer+max_digits, val, std::chars_format::general, precision);
+    const std::to_chars_result result = std::to_chars(buffer, buffer+max_digits, val, std::chars_format::general, static_cast<int>(precision));
     assert(result.ec == std::errc());
     str.append(buffer, result.ptr - buffer);
 #else

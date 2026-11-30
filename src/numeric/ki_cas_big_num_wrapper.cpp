@@ -49,7 +49,7 @@ void fmpz_10_pow_ui(fmpz_t f, ulong rhs) {
     }else{
         fmpz_init(f);
         _fmpz_promote(f);
-        mpz_ui_pow_ui(COEFF_TO_PTR(*f), 10, rhs);
+        mpz_ui_pow_ui(COEFF_TO_PTR(*f), 10, static_cast<unsigned long>(rhs));
     }
 }
 

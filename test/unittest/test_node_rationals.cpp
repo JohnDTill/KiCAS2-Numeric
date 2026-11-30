@@ -25,10 +25,10 @@ void verifyStaticMemoisedRational(uint32_t num, uint32_t den) {
         REQUIRE_NO_COUNT(node.type == TypeZero);
         REQUIRE_NO_COUNT(NativeIntegerNode::downcast(node).payload == 0);
     }else if(reduced_den == 1){
-        REQUIRE_NO_COUNT(node.type == is_positive ? TypeIntNativePos : TypeIntNativeNeg);
+        REQUIRE_NO_COUNT(node.type == (is_positive ? TypeIntNativePos : TypeIntNativeNeg));
         REQUIRE_NO_COUNT(NativeIntegerNode::downcast(node).payload == reduced_num);
     }else{
-        REQUIRE_NO_COUNT(node.type == is_positive ? TypeRatNativePos : TypeRatNativeNeg);
+        REQUIRE_NO_COUNT(node.type == (is_positive ? TypeRatNativePos : TypeRatNativeNeg));
         REQUIRE_NO_COUNT(NativeRationalNode::downcast(node).payload.num == reduced_num);
         REQUIRE_NO_COUNT(NativeRationalNode::downcast(node).payload.den == reduced_den);
     }
@@ -87,14 +87,16 @@ TEST_CASE( "Invalid request for dynamically allocated rational" ) {
 TEST_CASE( "Range of static memoised rationals" ) {
     NodePool pool;
     for(uint64_t num = 0; num <= max; num++){
-        for(uint64_t den = 0; num <= max; num++){
-            if(den == 0) continue;
+        for(uint64_t den = 1; den <= max; den++){
             NativeRational val(num, den);
-            const Metadata& expected = Rational::getStaticMemoisedPositive(val.num, val.den);
+            const Metadata& expected = Rational::getStaticMemoisedPositive(
+                static_cast<uint32_t>(val.num), static_cast<uint32_t>(val.den));
+            const Metadata& neg_expected = Rational::getStaticMemoisedNegative(
+                static_cast<uint32_t>(val.num), static_cast<uint32_t>(val.den));
             REQUIRE_NO_COUNT(&Rational::createRationalPositive(val, pool) == &expected);
-            REQUIRE_NO_COUNT(&Rational::createRationalNegative(val, pool) == &expected);
+            REQUIRE_NO_COUNT(&Rational::createRationalNegative(val, pool) == &neg_expected);
             REQUIRE_NO_COUNT(&Rational::memoiseRationalPositive(val, pool) == &expected);
-            REQUIRE_NO_COUNT(&Rational::memoiseRationalNegative(val, pool) == &expected);
+            REQUIRE_NO_COUNT(&Rational::memoiseRationalNegative(val, pool) == &neg_expected);
 
             if(expected.type == TypeRatNativePos){
                 const NativeRationalNode& r = NativeRationalNode::downcast(expected);

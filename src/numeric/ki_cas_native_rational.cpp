@@ -440,7 +440,7 @@ bool write_native_rational_in_decimal_fmt(std::string& str, NativeRational val){
     uint64_t scaling;
     uint64_t num_decimal_places;
     if(num_5_factors >= num_2_factors){
-        scaling = (1u << (num_5_factors - num_2_factors));
+        scaling = (1uLL << (num_5_factors - num_2_factors));
         num_decimal_places = num_5_factors;
     }else{
         scaling = powers_of_five[num_2_factors - num_5_factors];
@@ -495,8 +495,8 @@ bool ckd_strdecimaltail2rat(NativeRational* result, std::string_view str) noexce
         if(ckd_str2int(&num, digits)) return true;
         num /= 5;
 
-        uint8_t cnt_den_5_factors = digits.size()-1;
-        const uint8_t cnt_den_2_factors = digits.size();
+        uint8_t cnt_den_5_factors = static_cast<uint8_t>(digits.size() - 1);
+        const uint8_t cnt_den_2_factors = static_cast<uint8_t>(digits.size());
 
         uint64_t num_div_5 = num / 5;
         uint64_t num_mod_5 = num % 5;
@@ -539,10 +539,10 @@ bool ckd_strdecimaltail2rat(NativeRational* result, std::string_view str) noexce
         if(ckd_str2int(&num, digits)) return true;
 
         const uint8_t cnt_num_2_factors_removed =
-            std::min<uint8_t>(std::countr_zero(num), digits.size());
+            std::min<uint8_t>(static_cast<uint8_t>(std::countr_zero(num)), static_cast<uint8_t>(digits.size()));
         num >>= cnt_num_2_factors_removed;
 
-        const uint8_t cnt_den_5_factors = digits.size();
+        const uint8_t cnt_den_5_factors = static_cast<uint8_t>(digits.size());
         const uint8_t cnt_den_2_factors = cnt_den_5_factors - cnt_num_2_factors_removed;
 
         result->num = num;

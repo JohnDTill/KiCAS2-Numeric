@@ -45,12 +45,12 @@ void fmpz_10_pow_fmpz(fmpz_t f, const fmpz_t rhs);
 
 /// Return an overestimate of how many base10 digits are required to express the mpz_t
 inline size_t mpz_sizeinbase10upperbound(const mpz_t val) noexcept {
-    return mpz_size(val) * std::numeric_limits<mp_limb_t>::digits10;
+    return mpz_size(val) * (std::numeric_limits<mp_limb_t>::digits10 + 1);
 }
 
 /// Return an overestimate of how many base10 digits are required to express the fmpz_t
 inline size_t fmpz_sizeinbase10upperbound(const fmpz_t val) noexcept {
-    return fmpz_size(val) * std::numeric_limits<mp_limb_t>::digits10;
+    return fmpz_size(val) * (std::numeric_limits<mp_limb_t>::digits10 + 1);
 }
 
 /// Take the absolute value of an fmpq_t in place
@@ -117,7 +117,7 @@ fmpq fmpq_from_scientific_str(std::string_view str);
 /// Initialise an mpz_t from a uint64_t (handles 64-bit Windows LLP64 and 32-bit targets)
 inline void mpz_init_set_u64(mpz_t rop, uint64_t val) {
     if constexpr (sizeof(unsigned long) >= sizeof(uint64_t)) {
-        mpz_init_set_ui(rop, val);
+        mpz_init_set_ui(rop, static_cast<unsigned long>(val));
     } else if constexpr (sizeof(mp_limb_t) >= sizeof(uint64_t)) {
         mpz_init2(rop, 64);
         rop->_mp_d[0] = val;

@@ -49,6 +49,7 @@ const Metadata& logicalAnd(NodeStack& stack, NodePool& pool) {
     //     default: FRAME_RETURN(memoiseUnorderedNary(OP_AND, frameData(), frameNargs()));
     //     }
 
+    FRAME_RETURN(TRUE);
 }
 
 // const Metadata& logicalOr(NodeStack& stack, NodePool& pool) {
