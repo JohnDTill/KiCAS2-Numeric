@@ -173,11 +173,6 @@ const Metadata& Integer::memoiseIntNodeWithCopy(const BigIntegerNode& node, Node
     return memoiseIntNode<true>(node, pool);
 }
 
-const Metadata& Integer::memoiseIntNodeFromSamePoolWithOwnership(const BigIntegerNode& node, NodePool& pool) {
-    ASSERT(pool.containsNode(node));
-    return memoiseIntNode<false>(node, pool);
-}
-
 }  // namespace Node
 
 }  // namespace KiCAS2

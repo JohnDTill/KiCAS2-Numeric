@@ -59,10 +59,10 @@ static const NativeRational rat(uint64_t num, uint64_t den) {
     return NativeRational(num, den);
 }
 
-static const auto getRatWithBigDenominator(mp_limb_t low = 0) {
+static const auto getRatWithBigDenominator(mp_limb_t low = 0, uint64_t num = 1) {
     constexpr int num_limbs = static_cast<int>(sizeof(uint64_t) / sizeof(mp_limb_t)) + 1;
     __mpq_struct val;
-    mpz_init_set_u64(mpq_numref(&val), 1);
+    mpz_init_set_u64(mpq_numref(&val), num);
     mpz_init2(mpq_denref(&val), num_limbs * (8 * sizeof(mp_limb_t)));
     mpq_denref(&val)->_mp_size = num_limbs;
     for(int i = 1; i < num_limbs - 1; i++) mpq_denref(&val)->_mp_d[i] = 0;
@@ -284,6 +284,23 @@ TEST_CASE( "memoiseRatNodeWithCopy - big" ) {
         // it was copied to outer context
         REQUIRE(mpq_denref(&node_with_copy->payload)->_mp_d[0] == 5);
     }
+
+    // All memory is freed
+    LEAK_CHECK_REQUIRE(isAllGmpMemoryFreed_resetIfNot());
+}
+
+TEST_CASE( "memoiseRatNodeWithCopy - input remains valid after canonicalisation" ) {
+    __mpq_struct val = getRatWithBigDenominator(0, 2);
+
+    {
+        NodePool pool;
+        const NativeRationalNode* node_with_copy = &NativeRationalNode::downcast(Rational::memoiseRatWithCopy(val, pool));
+        REQUIRE(mpz_get_ui(&val._mp_num) == 2);
+        REQUIRE(node_with_copy->payload.num == 1);
+    }
+
+    REQUIRE(mpz_get_ui(&val._mp_num) == 2);
+    mpq_clear(&val);
 
     // All memory is freed
     LEAK_CHECK_REQUIRE(isAllGmpMemoryFreed_resetIfNot());

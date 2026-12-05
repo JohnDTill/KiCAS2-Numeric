@@ -237,10 +237,6 @@ public:
     /// Memoise an integer mode, making a copy if the node is not already memoised.
     /// This is useful if the original node is not part of the pool.
     static const Metadata& memoiseIntNodeWithCopy(const BigIntegerNode& node, NodePool& pool);
-
-    /// Memoise an integer mode, making the node canonical if is not already memoised.
-    /// The node should be owned by the pool.
-    static const Metadata& memoiseIntNodeFromSamePoolWithOwnership(const BigIntegerNode& node, NodePool& pool);
 };
 
 static_assert(Integer::getStaticMemoisedPositive(3).payload == 3);

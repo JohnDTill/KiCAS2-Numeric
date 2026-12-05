@@ -99,28 +99,30 @@ const Metadata& Rational::memoiseRat(__mpq_struct val, NodePool& pool) {
         }
     }
 
+    if(make_copy){
+        // Copy the data now so canonicalisation does not mutate caller data, all paths have ownership hereafter
+        __mpq_struct val2 = {{0}};
+        mpq_set(&val2, &val);
+        val = val2;
+    }
     mpq_canonicalize(&val);
 
     if(std::abs(val._mp_num._mp_size) <= mp_limbs_in_u64 &&
         val._mp_den._mp_size <= mp_limbs_in_u64){
         const bool is_pos = (val._mp_num._mp_size >= 0);
         const NativeRational nat(mpz_get_u64(val._mp_num), mpz_get_u64(val._mp_den));
-        if(!make_copy) mpq_clear(&val);
+        mpq_clear(&val);
         return is_pos
-                   ? memoiseRational<true, false>(nat, pool)
-                   : memoiseRational<false, false>(nat, pool);
+           ? memoiseRational<true, false>(nat, pool)
+           : memoiseRational<false, false>(nat, pool);
     }
 
     if(val._mp_den._mp_size == 1 && val._mp_den._mp_d[0] == 1){
-        if(make_copy){
-            return Integer::memoiseIntWithCopy(val._mp_num, pool);
-        }else{
-            mpz_clear(&val._mp_den);
-            return Integer::memoiseIntWithOwnership(val._mp_num, pool);
-        }
+        mpz_clear(&val._mp_den);
+        return Integer::memoiseIntWithOwnership(val._mp_num, pool);
     }
 
-    return memoiseRatNoReduce<make_copy>(val, pool);
+    return memoiseRatNoReduce<false>(val, pool);
 }
 template const Metadata& Rational::memoiseRat<true>(__mpq_struct val, NodePool& pool);
 template const Metadata& Rational::memoiseRat<false>(__mpq_struct val, NodePool& pool);
