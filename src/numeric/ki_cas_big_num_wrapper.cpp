@@ -44,7 +44,7 @@ void fmpz_10_pow_ui(fmpz_t f, ulong rhs) {
     // Check this rather than specify it to make sure the macro worked
     static_assert(sizeof(powers_of_ten)/sizeof(size_t) == std::numeric_limits<size_t>::digits10+1);
 
-    if(rhs <= std::numeric_limits<size_t>::digits10){
+    if(rhs <= std::numeric_limits<size_t>::digits10) [[likely]] {
         fmpz_init_set_ui(f, powers_of_ten[rhs]);
     }else{
         fmpz_init(f);
@@ -62,15 +62,16 @@ void mpz_init_set_strview(mpz_t f, std::string_view str) {
     for(const char ch : str) assert(ch >= '0' && ch <= '9');
     #endif
 
-    if(str.size() <= std::numeric_limits<size_t>::digits10){
+    if(str.size() <= std::numeric_limits<size_t>::digits10) [[likely]] {
         mpz_init_set_u64(f, knownfit_str2int(str));
     #ifdef __SIZEOF_INT128__
     }else if(str.size() <= std::numeric_limits<WideType>::digits10){
+        static_assert(sizeof(mp_limb_t) == sizeof(uint64_t));
         const DoubleInt val = knownfit_str2wideint(str);
-        fmpz ptr = 0;
-        fmpz_set_uiui(&ptr, val.high, val.low);
-        if(COEFF_IS_MPZ(ptr)) *f = *COEFF_TO_PTR(ptr);
-        else mpz_init_set_u64(f, ptr);
+        mpz_init2(f, 128);
+        f->_mp_d[0] = val.low;
+        f->_mp_d[1] = val.high;
+        f->_mp_size = val.high ? 2 : (val.low != 0);
     #endif
     }else{
         std::string copy(str);
@@ -92,7 +93,7 @@ fmpz fmpz_from_strview(std::string_view str) {
     for(const char ch : str) assert(ch >= '0' && ch <= '9');
     #endif
 
-    if(str.size() < COEFF_MAX_DIGITS){
+    if(str.size() < COEFF_MAX_DIGITS) [[likely]] {
         return knownfit_str2int(str);
 #ifdef __SIZEOF_INT128__
     }else if(str.size() <= std::numeric_limits<WideType>::digits10){
