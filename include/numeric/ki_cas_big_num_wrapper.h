@@ -137,10 +137,8 @@ inline uint64_t mpz_get_u64(const __mpz_struct& val) NOEXCEPT_IN_RELEASE {
 
     if(sizeof(mp_limb_t) == sizeof(uint64_t) || std::abs(val._mp_size) == 1)
         return val._mp_d[0];
-    else if(std::endian::native == std::endian::little)
-        return reinterpret_cast<const uint64_t*>(val._mp_d)[0];
     else
-        return val._mp_d[1] | (static_cast<uint64_t>(val._mp_d[0]) << 32);
+        return val._mp_d[0] | (static_cast<uint64_t>(val._mp_d[1]) << 32);
 }
 
 #if !defined(NDEBUG) && defined(TEST_GMP_LEAKS)

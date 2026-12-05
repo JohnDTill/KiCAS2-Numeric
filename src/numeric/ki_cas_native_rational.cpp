@@ -419,8 +419,15 @@ constexpr uint64_t powers_of_five[] = {
     3814697265625uLL,
     19073486328125uLL,
     95367431640625uLL,
+    476837158203125uLL,
+    2384185791015625uLL,
+    11920928955078125uLL,
+    59604644775390625uLL,
+    298023223876953125uLL,
+    1490116119384765625uLL,
+    7450580596923828125uLL,
 };
-static_assert(sizeof(powers_of_five)/sizeof(uint64_t) == std::numeric_limits<uint64_t>::digits10+2);
+constexpr size_t MAX_NATIVE_POWERS_OF_FIVE = sizeof(powers_of_five)/sizeof(uint64_t) - 1;
 
 bool write_native_rational_in_decimal_fmt(std::string& str, NativeRational val){
     uint64_t den = val.den;
@@ -443,13 +450,15 @@ bool write_native_rational_in_decimal_fmt(std::string& str, NativeRational val){
         scaling = (1uLL << (num_5_factors - num_2_factors));
         num_decimal_places = num_5_factors;
     }else{
-        scaling = powers_of_five[num_2_factors - num_5_factors];
+        const size_t five_exponent = num_2_factors - num_5_factors;
+        if(five_exponent > MAX_NATIVE_POWERS_OF_FIVE) return false;  // Technically writeable, but don't bother with big num expansion
+        scaling = powers_of_five[five_exponent];
         num_decimal_places = num_2_factors;
     }
 
     uint64_t scaled_num;
     const uint64_t sze_before_num = str.size();
-    if(ckd_mul(&scaled_num, val.num, scaling)) return false;  // Don't bother with big num expansion
+    if(ckd_mul(&scaled_num, val.num, scaling)) return false;  // Technically writeable, but don't bother with big num expansion
     write_native_int(str, scaled_num);
     const uint64_t digits_num = str.size() - sze_before_num;
 
@@ -492,7 +501,7 @@ bool ckd_strdecimaltail2rat(NativeRational* result, std::string_view str) noexce
         // There are pathological cases where the numerator does not fit but the result would,
         // but we simply report overflow.
         uint64_t num;
-        if(ckd_str2int(&num, digits)) return true;
+        if(digits.size() >= 64 || ckd_str2int(&num, digits)) return true;
         num /= 5;
 
         uint8_t cnt_den_5_factors = static_cast<uint8_t>(digits.size() - 1);
@@ -509,6 +518,7 @@ bool ckd_strdecimaltail2rat(NativeRational* result, std::string_view str) noexce
             num_div_5 = num / 5;
             num_mod_5 = num % 5;
         }
+        if (cnt_den_5_factors > MAX_NATIVE_POWERS_OF_FIVE) return true;
 
         result->num = num;
         const uint64_t den_2_factors = (1uLL << cnt_den_2_factors);
@@ -536,7 +546,7 @@ bool ckd_strdecimaltail2rat(NativeRational* result, std::string_view str) noexce
         // There are pathological cases where the numerator does not fit but the result would,
         // but we simply report overflow.
         uint64_t num;
-        if(ckd_str2int(&num, digits)) return true;
+        if(digits.size() > MAX_NATIVE_POWERS_OF_FIVE || ckd_str2int(&num, digits)) return true;
 
         const uint8_t cnt_num_2_factors_removed =
             std::min<uint8_t>(static_cast<uint8_t>(std::countr_zero(num)), static_cast<uint8_t>(digits.size()));

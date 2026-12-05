@@ -637,6 +637,19 @@ TEST_CASE( "mpz_get_u64" ) {
         REQUIRE(mpz_get_u64(big_int) == 1);
     }
 
+    SECTION("U32_MAX + 1"){
+        mpz_init2(&big_int, 64);
+        constexpr uint64_t u32max_plus_1 = 1uLL + static_cast<uint64_t>(std::numeric_limits<uint32_t>::max());
+        if constexpr (sizeof(mp_limb_t) == sizeof(uint64_t)){
+            big_int._mp_d[0] = u32max_plus_1;
+        }else{
+            big_int._mp_d[0] = 0;
+            big_int._mp_d[1] = 1;
+        }
+        big_int._mp_size = LIMBS_PER_WORD;
+        REQUIRE(mpz_get_u64(big_int) == u32max_plus_1);
+    }
+
     SECTION("U64_MAX"){
         mpz_init2(&big_int, 64);
         for(size_t i = 0; i < LIMBS_PER_WORD; i++)

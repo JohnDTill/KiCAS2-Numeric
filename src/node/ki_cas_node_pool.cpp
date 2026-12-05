@@ -12,7 +12,7 @@ namespace KiCAS2 {
 
 namespace Node {
 
-NodePool::NodePool(size_t initial_buffer_size) noexcept
+NodePool::NodePool(size_t initial_buffer_size) NOEXCEPT_IN_RELEASE
     : mem(initial_buffer_size), nary_manager(scratch_space) {
     #ifndef NDEBUG
     static constexpr std::array<

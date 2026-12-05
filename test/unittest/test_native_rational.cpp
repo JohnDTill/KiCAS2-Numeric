@@ -365,6 +365,16 @@ TEST_CASE( "write_native_rational_in_decimal_fmt" ) {
     SECTION("Integer"){
         REQUIRE_FALSE(write_native_rational_in_decimal_fmt(str, NativeRational(7,1)));
     }
+
+    SECTION("Largest power of five in 64-bit range"){
+        REQUIRE(write_native_rational_in_decimal_fmt(str, NativeRational(1, 1uLL << 27)));
+        REQUIRE(str == "x = 0.000000007450580596923828125");
+    }
+
+    SECTION("Largest power of two in denominator"){
+        REQUIRE_FALSE(write_native_rational_in_decimal_fmt(str, NativeRational(1, 1uLL << 63)));
+        // REQUIRE(str == "x = 0.000000000000000000108420217248550443400745280086994171142578125");
+    }
 }
 
 TEST_CASE( "ckd_strdecimaltail2rat" ) {
@@ -445,6 +455,36 @@ TEST_CASE( "ckd_strdecimaltail2rat" ) {
         constexpr uint64_t nonfitting_num = (MAX / 5) * 5;  // Reduces, but still doesn't fit
         const std::string nonfit = '.' + std::to_string(nonfitting_num);
         REQUIRE(true == ckd_strdecimaltail2rat(&result, nonfit));
+    }
+
+    SECTION("Leading zeros boundary and overflow"){
+        // Ends in '5': exact max fitting digit length is 38 (5^27 / 10^38 = 1 / (2^38 * 5^11))
+        REQUIRE_FALSE(ckd_strdecimaltail2rat(&result, '.' + std::string(19, '0') + "7450580596923828125"));
+        REQUIRE(result.num == 1);
+        REQUIRE(result.den == (1uLL << 38) * knownfit_pow(5, 11));
+        REQUIRE(true == ckd_strdecimaltail2rat(&result, '.' + std::string(20, '0') + "7450580596923828125"));
+
+        // Ends in '5': exceeds powers_of_five table (28 factors of 5 after /5)
+        REQUIRE(true == ckd_strdecimaltail2rat(&result, '.' + std::string(28, '0') + '5'));
+        // Ends in '5': >= 64 digits (would shift 1uLL << 64)
+        REQUIRE(true == ckd_strdecimaltail2rat(&result, '.' + std::string(63, '0') + '5'));
+        // Ends in '5': >= 256 digits (would wrap uint8_t to 1 and falsely return 1/2)
+        REQUIRE(true == ckd_strdecimaltail2rat(&result, '.' + std::string(256, '0') + '5'));
+
+        // Non-'5' (even): exact max fitting digit length is 27 (2^27 / 10^27 = 1 / 5^27)
+        REQUIRE_FALSE(ckd_strdecimaltail2rat(&result, '.' + std::string(18, '0') + "134217728"));
+        REQUIRE(result.num == 1);
+        REQUIRE(result.den == knownfit_pow(5, 27));
+        REQUIRE(true == ckd_strdecimaltail2rat(&result, '.' + std::string(19, '0') + "134217728"));
+
+        // Non-'5' (odd): exact max fitting digit length is 19 (1 / 10^19)
+        REQUIRE_FALSE(ckd_strdecimaltail2rat(&result, '.' + std::string(18, '0') + '1'));
+        REQUIRE(result.num == 1);
+        REQUIRE(result.den == knownfit_pow(10, 19));
+        REQUIRE(true == ckd_strdecimaltail2rat(&result, '.' + std::string(19, '0') + '1'));
+
+        // Non-'5': exceeds powers_of_five table (28 digits)
+        REQUIRE(true == ckd_strdecimaltail2rat(&result, '.' + std::string(27, '0') + '1'));
     }
 }
 

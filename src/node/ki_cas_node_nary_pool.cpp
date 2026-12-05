@@ -2,6 +2,8 @@
 
 #include "ki_cas_node_scratch_space.h"
 
+#include <cassert>
+
 namespace KiCAS2 {
 
 namespace Node {
@@ -39,6 +41,10 @@ bool NaryEqualityUnordered::operator()(
 bool NaryEqualityUnorderedNonunique::operator()(
     NaryNodeKey a, NaryNodeKey b) const NOEXCEPT_IN_RELEASE {
     auto& s = *scratch;
+
+    // No overflow concerns because we'll never have that many child nodes
+    assert(a.kids.size() < std::numeric_limits<uint16_t>::max());
+    assert(b.kids.size() < std::numeric_limits<uint16_t>::max());
 
     if(a.type != b.type || a.kids.size() != b.kids.size()) return false;
     for(auto kid : a.kids) s[kid->index].count = 0;

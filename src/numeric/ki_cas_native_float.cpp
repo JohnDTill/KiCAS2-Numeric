@@ -11,10 +11,12 @@
 
 namespace KiCAS2 {
 
+static constexpr size_t max_precision = 32;
 static size_t precision = 6;
 
 void set_float_string_precision(size_t precision_val) noexcept {
-    precision = precision_val;
+    assert(precision_val <= max_precision);
+    precision = std::min(precision_val, max_precision);
 }
 
 size_t get_float_string_precision() noexcept {
@@ -23,9 +25,9 @@ size_t get_float_string_precision() noexcept {
 
 void write_float(std::string& str, FloatingPoint val) {
 #if !defined(__GNUC__) || __GNUC__ > 8
-    constexpr size_t max_digits = std::numeric_limits<FloatingPoint>::max_digits10 + 8;
-    char buffer[max_digits];
-    const std::to_chars_result result = std::to_chars(buffer, buffer+max_digits, val, std::chars_format::general, static_cast<int>(precision));
+    constexpr size_t buffer_sze = max_precision + 6;
+    char buffer[buffer_sze];
+    const std::to_chars_result result = std::to_chars(buffer, buffer+buffer_sze, val, std::chars_format::general, static_cast<int>(precision));
     assert(result.ec == std::errc());
     str.append(buffer, result.ptr - buffer);
 #else
@@ -53,6 +55,7 @@ FloatingPoint strdecimal2floatingpoint(std::string_view str) noexcept {
 #if !defined(__GNUC__) || __GNUC__ > 8
     const auto parse_result = std::from_chars(str.data(), str.data() + str.size(), result, std::chars_format::fixed);
     assert(parse_result.ptr == str.data()+str.size());
+    assert(parse_result.ec == std::errc());
 #else
     // Must allocate to avoid reading past end of view, e.g. parsing view of "23" from a string "1234"
     result = std::stold(std::string(str));
@@ -67,6 +70,7 @@ FloatingPoint strscientific2floatingpoint(std::string_view str) noexcept {
 #if !defined(__GNUC__) || __GNUC__ > 8
     const auto parse_result = std::from_chars(str.data(), str.data() + str.size(), result, std::chars_format::scientific);
     assert(parse_result.ptr == str.data()+str.size());
+    assert(parse_result.ec == std::errc());
 #else
     // Must allocate to avoid reading past end of view, e.g. parsing view of "23" from a string "1234"
     result = std::stold(std::string(str));

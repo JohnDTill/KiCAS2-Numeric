@@ -23,7 +23,7 @@ struct NodeScratchSpace {
     bool is_visited;
 
 #ifdef SUPPORT_NONUNIQUE_UNSORTED
-    int16_t count;
+    uint16_t count;
 #endif
 };
 

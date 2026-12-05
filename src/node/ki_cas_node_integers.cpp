@@ -132,14 +132,7 @@ const Metadata& Integer::memoiseIntNode(const BigIntegerNode& node, NodePool& po
          && node.payload._mp_size >= -WORDS_PER_64BITS);
     if(is_native_range) [[unlikely]] {
         const bool is_positive = (node.payload._mp_size >= 0);
-        uint64_t v;
-
-        if(sizeof(mp_limb_t) == sizeof(uint64_t))
-            v = node.payload._mp_d[0];
-        else if(std::endian::native == std::endian::little)
-            v = reinterpret_cast<const uint64_t*>(node.payload._mp_d)[0];
-        else
-            v = node.payload._mp_d[1] | (static_cast<uint64_t>(node.payload._mp_d[0]) << 32);
+        const uint64_t v = mpz_get_u64(node.payload);
 
         if(!make_copy){
             // Free value since we are the owner
