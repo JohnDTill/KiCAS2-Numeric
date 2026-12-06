@@ -1,85 +1,63 @@
-"""Common functionality to generate C++ code in the project."""
+"""Common helpers for generating C++ .inc files in src/generated/."""
 
+import inspect
 import logging
 from pathlib import Path
-from typing import Callable
 
 logging.basicConfig(
     level=logging.INFO,
     format="%(asctime)s [%(levelname)s] %(message)s",
-    handlers=[
-        logging.FileHandler("debug.log"),
-        logging.StreamHandler()
-    ]
 )
 
-class CodegenTask:
-    """A piece of work to be completed which outputs generated code."""
-
-    def __init__(
-            self,
-            code_generation_callback:Callable[[], list[str]],
-            outputs:list[Path],
-            inputs:list[Path]=()
-            ):
-        """Construct with needed fields."""
-        # Allow list parameters to be single-element
-        if isinstance(outputs, Path):
-            outputs = [outputs]
-        if isinstance(inputs, Path):
-            inputs = [inputs]
-
-        self.callback = code_generation_callback
-        self.outputs = [Path("../src/generated") / output for output in outputs]
-        self.inputs = inputs
-        self.gen_script_file = Path(self.callback.__code__.co_filename)
+OUT_DIR = Path("../src/generated")
+PREFIX = "ki_cas_constexpr_memoised_node_codegen_"
 
 
-    def run(self) -> None:
-        """Run code generation, or skip if no change needed."""
-        last_modified_input_time = max([
-            input.stat().st_mtime for input in [*self.inputs, self.gen_script_file, Path(__file__)]])
-        skip = all([output.exists() and (output.stat().st_mtime > last_modified_input_time)
-                    for output in self.outputs])
-        if skip:
-            logging.info("Skipped %s", self.gen_script_file.relative_to(Path.cwd()))
-        else:
-            output_strings = self.callback()
-            if isinstance(output_strings, str):
-                output_strings = list([output_strings])
+class NodeRegistry:
+    """Tracks statically memoised nodes and assigns sequential indices."""
 
-            meta_str = self._codegen_meta_info()
+    def __init__(self) -> None:
+        self.nodes: list[str] = []
 
-            for output_file, output_str in zip(self.outputs, output_strings):
-                output_str = meta_str + output_str
-                self._write_file(output_file, output_str)
+    def claim(self, node_expr: str) -> int:
+        index = len(self.nodes)
+        self.nodes.append(node_expr)
+        return index
 
-    def _codegen_meta_info(self) -> str:
-        """Return a string representing C++ comment meta data."""
+    @property
+    def count(self) -> int:
+        return len(self.nodes)
 
-        info_str = (
-            "// CODEGEN FILE\n"
-            "\n"
-            "/*\n"
-            "    This file is automatically written during the build process.\n"
-            "\n"
-            f"       Generation Script: {self.gen_script_file.name}\n"
-        )
+    def render_list(self) -> str:
+        return '\n'.join(f'    &{node},' for node in self.nodes)
 
-        if len(self.inputs) == 1:
-            info_str += f"           Scanned Input: {self.inputs[0]}\n"
-        elif len(self.inputs) > 1:
-            info_str += "           Scanned Inputs:\n"
-            for input_file in self.inputs:
-                info_str += f"               {input_file}\n"
 
-        info_str += '*/\n\n'
+def _format_header(script_name: str, inputs: tuple[Path, ...]) -> str:
+    header = (
+        "// CODEGEN FILE\n"
+        "\n"
+        "/*\n"
+        "    This file is automatically written during the build process.\n"
+        "\n"
+        f"       Generation Script: {script_name}\n"
+    )
+    if len(inputs) == 1:
+        header += f"           Scanned Input: {inputs[0]}\n"
+    elif len(inputs) > 1:
+        header += "           Scanned Inputs:\n"
+        for input_file in inputs:
+            header += f"               {input_file}\n"
+    header += "*/\n\n"
+    return header
 
-        return info_str
 
-    @staticmethod
-    def _write_file(file_path: Path, contents_str: str):
-        """Write the contents to a file."""
-        file_path.parent.mkdir(exist_ok=True, parents=True)
-        file_path.write_text(contents_str, encoding="utf-8")
-        logging.info("Wrote %s", file_path)
+def write_if_changed(suffix: str, content: str, *, inputs: tuple[Path, ...] = ()) -> None:
+    """Write a generated .inc file only if its contents have changed."""
+    caller_file = Path(inspect.currentframe().f_back.f_code.co_filename).name
+    path = OUT_DIR / f"{PREFIX}{suffix}"
+    full = _format_header(caller_file, inputs) + content
+    if path.exists() and path.read_text(encoding="utf-8") == full:
+        return
+    path.parent.mkdir(exist_ok=True, parents=True)
+    path.write_text(full, encoding="utf-8")
+    logging.info("Wrote %s", path)

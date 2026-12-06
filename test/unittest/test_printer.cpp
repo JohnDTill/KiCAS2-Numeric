@@ -22,7 +22,6 @@ constexpr const Metadata* const _1_2 = &Rational::getStaticMemoisedPositive(1, 2
 constexpr const Metadata* const _1_3 = &Rational::getStaticMemoisedPositive(1, 3);
 constexpr const Metadata* const _2_3 = &Rational::getStaticMemoisedPositive(2, 3);
 constexpr const Metadata* const neg_1_2 = &Rational::getStaticMemoisedNegative(1, 2);
-constexpr const Metadata* const neg_1_3 = &Rational::getStaticMemoisedNegative(1, 3);
 constexpr std::string_view str_x("x");
 constexpr std::string_view str_y("y");
 constexpr std::string_view str_z("z");
@@ -60,12 +59,12 @@ TEST_CASE( "Basic" ) {
 
     SECTION("1/2"){
         appendStringTypeset(out, Rational::getStaticMemoisedPositive(1,2));
-        REQUIRE(out == "My node is: ⁜f⏴1⏵⏴2⏵");
+        REQUIRE(out == "My node is: ⁜frac⏴1⏵⏴2⏵");
     }
 
     SECTION("-1/2"){
         appendStringTypeset(out, Rational::getStaticMemoisedNegative(1,2));
-        REQUIRE(out == "My node is: -⁜f⏴1⏵⏴2⏵");
+        REQUIRE(out == "My node is: -⁜frac⏴1⏵⏴2⏵");
     }
 
     SECTION("-1/2 (big)"){
@@ -74,7 +73,7 @@ TEST_CASE( "Basic" ) {
         mpz_init_set_si(mpq_numref(big_rat), -1);
         mpz_init_set_ui(mpq_denref(big_rat), 2);
         appendStringTypeset(out, Rational::createRatWithOwnership(*big_rat, pool));
-        REQUIRE(out == "My node is: -⁜f⏴1⏵⏴2⏵");
+        REQUIRE(out == "My node is: -⁜frac⏴1⏵⏴2⏵");
     }
 }
 
@@ -115,7 +114,7 @@ TEST_CASE( "Multiplication sign handling" ){
         const Metadata* mul_data[] = {neg_1_2, &PI};
         const NaryNode& n = Nary::createNary<TypeScalarMul>(mul_data, pool);
         appendStringTypeset(out, n);
-        REQUIRE(out == "-⁜f⏴1⏵⏴2⏵π");
+        REQUIRE(out == "-⁜frac⏴1⏵⏴2⏵π");
     }
 
     SECTION("πe"){
@@ -203,14 +202,14 @@ TEST_CASE( "Addition term sign handling" ) {
         const Metadata* data[] = {neg_1_2, &PI};
         const NaryNode& n = Nary::createNary<TypeScalarAdd>(data, pool);
         appendStringTypeset(out, n);
-        REQUIRE(out == "-⁜f⏴1⏵⏴2⏵ + π");
+        REQUIRE(out == "-⁜frac⏴1⏵⏴2⏵ + π");
     }
 
     SECTION("π - 1/2"){
         const Metadata* data[] = {&PI, neg_1_2};
         const NaryNode& n = Nary::createNary<TypeScalarAdd>(data, pool);
         appendStringTypeset(out, n);
-        REQUIRE(out == "π - ⁜f⏴1⏵⏴2⏵");
+        REQUIRE(out == "π - ⁜frac⏴1⏵⏴2⏵");
     }
 
     SECTION("1 - π/2"){
@@ -219,7 +218,7 @@ TEST_CASE( "Addition term sign handling" ) {
         const Metadata* add_data[] = {_1, &mul.metadata};
         const NaryNode& n = Nary::createNary<TypeScalarAdd>(add_data, pool);
         appendStringTypeset(out, n);
-        REQUIRE(out == "1 - ⁜f⏴1⏵⏴2⏵π");
+        REQUIRE(out == "1 - ⁜frac⏴1⏵⏴2⏵π");
     }
 
     SECTION("0.123 + π"){
@@ -314,7 +313,7 @@ TEST_CASE( "Power precendece" ){
         const NaryNode& mul = Nary::createNary<TypeScalarMul>(mul_data, pool);
         const BinaryNode& n = Binary::createBinary<TypeScalarPower>(mul, *_2_3, pool);
         appendStringTypeset(out, n);
-        REQUIRE(out == "(2π)⁜^⏴⁜f⏴2⏵⏴3⏵⏵");
+        REQUIRE(out == "(2π)⁜^⏴⁜frac⏴2⏵⏴3⏵⏵");
     }
 }
 

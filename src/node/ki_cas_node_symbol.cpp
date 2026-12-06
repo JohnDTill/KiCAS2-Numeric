@@ -8,7 +8,7 @@ namespace Node {
 
 const SymbolNode& Symbol::createSymbol(
         const std::string_view& str, NodePool& pool, size_t id) {
-    void* ptr = pool.mem.allocate(sizeof(SymbolNode));
+    void* ptr = pool.mem.allocate(sizeof(SymbolNode), alignof(SymbolNode));
     const SymbolNode& node = *new (ptr) SymbolNode(pool.num_nodes++, str, id);
     REGISTER_NODE(pool, node);
 

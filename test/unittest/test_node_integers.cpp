@@ -51,7 +51,7 @@ template<bool is_positive>
 void memoisedRangeCheck(int64_t val, NodePool& pool){
     __mpz_struct big_val;
     if(is_positive) mpz_init_set_u64(&big_val, val);
-    else mpz_init_set_si(&big_val, -val);
+    else mpz_init_set_si(&big_val, static_cast<long>(-val));
 
     const NativeIntegerNode& expected = IntegerTestAccessor::getStaticMemoised<is_positive>(val);
     REQUIRE_NO_COUNT(&IntegerTestAccessor::createInt<is_positive>(val, pool) == &expected);
@@ -64,9 +64,9 @@ void memoisedRangeCheck(int64_t val, NodePool& pool){
 
 TEST_CASE( "Range of static memoised integers" ) {
     NodePool pool;
-    for(uint64_t val = 0; val < IntegerTestAccessor::staticMemoisedMax; val++)
+    for(uint64_t val = 0; val <= IntegerTestAccessor::staticMemoisedMax; val++)
         memoisedRangeCheck<true>(val, pool);
-    for(uint64_t val = 0; val < IntegerTestAccessor::staticMemoisedMin; val++)
+    for(uint64_t val = 0; val <= IntegerTestAccessor::staticMemoisedMin; val++)
         memoisedRangeCheck<false>(val, pool);
     LEAK_CHECK_REQUIRE(isAllGmpMemoryFreed_resetIfNot());
 }
@@ -221,43 +221,6 @@ TEST_CASE( "memoiseIntNodeWithCopy - big" ) {
     // All memory is freed
     LEAK_CHECK_REQUIRE(isAllGmpMemoryFreed_resetIfNot());
 }
-
-TEST_CASE( "memoiseIntNodeFromSamePoolNoCopy - big" ) {
-    __mpz_struct val = makeBigInt(5);
-    const BigIntegerNode* node_with_copy = nullptr;
-
-    {
-        NodePool pool;
-        const auto& not_node = BigIntegerNode::downcast(
-            Integer::createIntWithCopy(val, pool));
-        const auto& node = BigIntegerNode::downcast(
-            Integer::createIntWithCopy(val, pool));
-        REQUIRE(&node != &not_node);
-
-        node_with_copy = &BigIntegerNode::downcast(
-            Integer::memoiseIntNodeFromSamePoolWithOwnership(node, pool));
-        REQUIRE(node_with_copy == &node);
-
-        // Memoised value is retrieved for subsequent lookups
-        REQUIRE(&Integer::memoiseIntWithCopy(val, pool) == &node_with_copy->metadata);
-    }
-
-    // All memory is freed
-    mpz_clear(&val);
-    LEAK_CHECK_REQUIRE(isAllGmpMemoryFreed_resetIfNot());
-}
-
-#ifndef NDEBUG
-TEST_CASE( "memoiseIntNodeFromSamePoolNoCopy - different pool" ) {
-    __mpz_struct val = makeBigInt(5);
-
-    NodePool pool1;
-    const auto& node = Integer::createIntWithOwnership(val, pool1);
-
-    NodePool pool2;
-    REQUIRE_THROWS(Integer::memoiseIntNodeFromSamePoolWithOwnership(node, pool2));
-}
-#endif
 
 TEST_CASE( "memoiseIntWithReference" ){
     __mpz_struct val = makeBigInt(5);

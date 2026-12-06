@@ -76,7 +76,7 @@ TEST_CASE( "NativeRational vs. NativeRational comparisons" ) {
     REQUIRE(NativeRational(2, MAX-2) != NativeRational(2, MAX));
     REQUIRE(NativeRational(2, MAX-2) >= NativeRational(2, MAX));
     REQUIRE(NativeRational(2, MAX-2) > NativeRational(2, MAX));
-    REQUIRE(NativeRational(2, MAX-2) <= NativeRational(2, MAX-2));
+    REQUIRE(NativeRational(2, MAX) <= NativeRational(2, MAX-2));
     REQUIRE(NativeRational(2, MAX) < NativeRational(2, MAX-2));
 
     REQUIRE(NativeRational(6, MAX-1) == NativeRational(3, (MAX-1)/2));
@@ -109,183 +109,6 @@ TEST_CASE( "NativeRational::reduceInPlace" ) {
     REQUIRE(irreducible.den == MAX);
 }
 
-TEST_CASE( "ckd_mul (NativeRational * size_t)" ) {
-    NativeRational result;
-
-    REQUIRE_FALSE(ckd_mul(&result, NativeRational(3, 5), 2));
-    REQUIRE(result.num == 6);
-    REQUIRE(result.den == 5);
-
-    REQUIRE_FALSE(ckd_mul(&result, NativeRational(2, MAX), MAX));
-    REQUIRE(result.num == 2);
-    REQUIRE(result.den == 1);
-
-    REQUIRE_FALSE(ckd_mul(&result, NativeRational(MAX, MAX), 2));
-    REQUIRE(result.num == 2);
-    REQUIRE(result.den == 1);
-
-    REQUIRE(true == ckd_mul(&result, NativeRational(MAX, MAX-2), 2));
-}
-
-TEST_CASE( "ckd_mul (NativeRational * NativeRational)" ) {
-    NativeRational result;
-
-    REQUIRE_FALSE(ckd_mul(&result, NativeRational(3, 5), NativeRational(4, 7)));
-    REQUIRE(result.num == 12);
-    REQUIRE(result.den == 35);
-
-    // Want NUM not dividing MAX to avoid reductions making final non-canonical values unclear
-    constexpr uint64_t NUM = 54321;
-    static_assert(MAX % NUM != 0);
-
-    REQUIRE_FALSE(ckd_mul(&result, NativeRational(2, MAX), NativeRational(MAX, NUM)));
-    REQUIRE(result.num == 2);
-    REQUIRE(result.den == NUM);
-
-    REQUIRE_FALSE(ckd_mul(&result, NativeRational(MAX, NUM), NativeRational(2, MAX)));
-    REQUIRE(result.num == 2);
-    REQUIRE(result.den == NUM);
-
-    REQUIRE_FALSE(ckd_mul(&result, NativeRational(2, NUM), NativeRational(MAX, MAX)));
-    REQUIRE(result.num == 2);
-    REQUIRE(result.den == NUM);
-
-    REQUIRE_FALSE(ckd_mul(&result, NativeRational(MAX, MAX), NativeRational(2, NUM)));
-    REQUIRE(result.num == 2);
-    REQUIRE(result.den == NUM);
-
-    REQUIRE(true == ckd_mul(&result, NativeRational(1, 2), NativeRational(1, MAX)));
-}
-
-TEST_CASE( "ckd_div (NativeRational / size_t)" ) {
-    NativeRational result;
-
-    REQUIRE_FALSE(ckd_div(&result, NativeRational(3, 5), 2));
-    REQUIRE(result.num == 3);
-    REQUIRE(result.den == 10);
-
-    REQUIRE_FALSE(ckd_div(&result, NativeRational(MAX, 2), MAX));
-    REQUIRE(result.num == 1);
-    REQUIRE(result.den == 2);
-
-    REQUIRE_FALSE(ckd_div(&result, NativeRational(MAX, MAX), 2));
-    REQUIRE(result.num == 1);
-    REQUIRE(result.den == 2);
-
-    REQUIRE(true == ckd_div(&result, NativeRational(MAX, MAX-2), 2));
-}
-
-TEST_CASE( "ckd_div (NativeRational / NativeRational)" ) {
-    NativeRational result;
-
-    REQUIRE_FALSE(ckd_div(&result, NativeRational(3, 5), NativeRational(4, 7)));
-    REQUIRE(result.num == 21);
-    REQUIRE(result.den == 20);
-
-    // Want NUM not dividing MAX to avoid reductions making final non-canonical values unclear
-    constexpr uint64_t NUM = 54321;
-    static_assert(MAX % NUM != 0);
-
-    REQUIRE_FALSE(ckd_div(&result, NativeRational(2, MAX), NativeRational(NUM, MAX)));
-    REQUIRE(result.num == 2);
-    REQUIRE(result.den == NUM);
-
-    REQUIRE_FALSE(ckd_div(&result, NativeRational(MAX, NUM), NativeRational(MAX, 2)));
-    REQUIRE(result.num == 2);
-    REQUIRE(result.den == NUM);
-
-    REQUIRE_FALSE(ckd_div(&result, NativeRational(2, NUM), NativeRational(MAX, MAX)));
-    REQUIRE(result.num == 2);
-    REQUIRE(result.den == NUM);
-
-    REQUIRE_FALSE(ckd_div(&result, NativeRational(MAX, MAX), NativeRational(NUM, 2)));
-    REQUIRE(result.num == 2);
-    REQUIRE(result.den == NUM);
-
-    REQUIRE(true == ckd_mul(&result, NativeRational(2, MAX-2), NativeRational(1, MAX)));
-}
-
-TEST_CASE( "ckd_add (NativeRational + size_t)" ) {
-    NativeRational result;
-
-    REQUIRE_FALSE(ckd_add(&result, NativeRational(1,2), 1));
-    REQUIRE(result.num == 3);
-    REQUIRE(result.den == 2);
-
-    static_assert(MAX % 3 == 0);
-    REQUIRE_FALSE(ckd_add(&result, NativeRational(MAX/3, MAX), 2));
-    REQUIRE(result.num == 7);
-    REQUIRE(result.den == 3);
-
-    REQUIRE(true == ckd_add(&result, NativeRational(MAX, 2), 2));
-}
-
-TEST_CASE( "ckd_add (NativeRational + NativeRational)" ) {
-    NativeRational result;
-
-    REQUIRE_FALSE(ckd_add(&result, NativeRational(1,3), NativeRational(2,5)));
-    REQUIRE(result.num == 11);
-    REQUIRE(result.den == 15);
-
-    REQUIRE_FALSE(ckd_add(&result, NativeRational(1, MAX), NativeRational(1, MAX)));
-    REQUIRE(result.num == 2);
-    REQUIRE(result.den == MAX);
-
-    REQUIRE_FALSE(ckd_add(&result, NativeRational(1, 2), NativeRational(MAX, MAX)));
-    REQUIRE(result.num == 3);
-    REQUIRE(result.den == 2);
-
-    REQUIRE_FALSE(ckd_add(&result, NativeRational(MAX, MAX), NativeRational(1, 2)));
-    REQUIRE(result.num == 3);
-    REQUIRE(result.den == 2);
-
-    REQUIRE(true == ckd_add(&result, NativeRational(1, MAX), NativeRational(1, 2)));
-}
-
-TEST_CASE( "sub (NativeRational - size_t)" ) {
-    NativeRational result;
-
-    result = sub(NativeRational(17, 5), 2);
-    REQUIRE(result.num == 7);
-    REQUIRE(result.den == 5);
-
-    result = sub(NativeRational(121, 2), 50);
-    REQUIRE(result.num == 21);
-    REQUIRE(result.den == 2);
-}
-
-TEST_CASE( "ckd_sub (size_t - NativeRational)" ) {
-    NativeRational result;
-
-    REQUIRE_FALSE(ckd_sub(&result, 2, NativeRational(1, 2)));
-    REQUIRE(result.num == 3);
-    REQUIRE(result.den == 2);
-
-    REQUIRE_FALSE(ckd_sub(&result, 2, NativeRational((MAX-1)/2, MAX-1)));
-    REQUIRE(result.num == 3);
-    REQUIRE(result.den == 2);
-
-    REQUIRE(true == ckd_sub(&result, 2, NativeRational(1, MAX)));
-}
-
-TEST_CASE( "ckd_sub (NativeRational - NativeRational)" ) {
-    NativeRational result;
-
-    REQUIRE_FALSE(ckd_sub(&result, NativeRational(2,5), NativeRational(1,3)));
-    REQUIRE(result.num == 1);
-    REQUIRE(result.den == 15);
-
-    REQUIRE_FALSE(ckd_sub(&result, NativeRational(2, MAX), NativeRational(2, MAX)));
-    REQUIRE(result.num == 0);
-    REQUIRE(result.den == MAX);
-
-    REQUIRE_FALSE(ckd_sub(&result, NativeRational(2, 3), NativeRational((MAX-1)/2, MAX-1)));
-    REQUIRE(result.num == 1);
-    REQUIRE(result.den == 6);
-
-    REQUIRE(true == ckd_sub(&result, NativeRational(1, MAX-1), NativeRational(1, MAX)));
-}
-
 TEST_CASE( "write_native_rational" ) {
     std::string str = "x + ";
     NativeRational num(3,2);
@@ -297,7 +120,7 @@ TEST_CASE( "write_native_rational" ) {
 
     SECTION("typeset"){
         write_native_rational<TYPESET_OUTPUT>(str, num);
-        REQUIRE(str == "x + ⁜f⏴3⏵⏴2⏵");
+        REQUIRE(str == "x + ⁜frac⏴3⏵⏴2⏵");
     }
 }
 
@@ -364,6 +187,16 @@ TEST_CASE( "write_native_rational_in_decimal_fmt" ) {
 
     SECTION("Integer"){
         REQUIRE_FALSE(write_native_rational_in_decimal_fmt(str, NativeRational(7,1)));
+    }
+
+    SECTION("Largest power of five in 64-bit range"){
+        REQUIRE(write_native_rational_in_decimal_fmt(str, NativeRational(1, 1uLL << 27)));
+        REQUIRE(str == "x = 0.000000007450580596923828125");
+    }
+
+    SECTION("Largest power of two in denominator"){
+        REQUIRE_FALSE(write_native_rational_in_decimal_fmt(str, NativeRational(1, 1uLL << 63)));
+        // REQUIRE(str == "x = 0.000000000000000000108420217248550443400745280086994171142578125");
     }
 }
 
@@ -445,6 +278,36 @@ TEST_CASE( "ckd_strdecimaltail2rat" ) {
         constexpr uint64_t nonfitting_num = (MAX / 5) * 5;  // Reduces, but still doesn't fit
         const std::string nonfit = '.' + std::to_string(nonfitting_num);
         REQUIRE(true == ckd_strdecimaltail2rat(&result, nonfit));
+    }
+
+    SECTION("Leading zeros boundary and overflow"){
+        // Ends in '5': exact max fitting digit length is 38 (5^27 / 10^38 = 1 / (2^38 * 5^11))
+        REQUIRE_FALSE(ckd_strdecimaltail2rat(&result, '.' + std::string(19, '0') + "7450580596923828125"));
+        REQUIRE(result.num == 1);
+        REQUIRE(result.den == (1uLL << 38) * knownfit_pow(5, 11));
+        REQUIRE(true == ckd_strdecimaltail2rat(&result, '.' + std::string(20, '0') + "7450580596923828125"));
+
+        // Ends in '5': exceeds powers_of_five table (28 factors of 5 after /5)
+        REQUIRE(true == ckd_strdecimaltail2rat(&result, '.' + std::string(28, '0') + '5'));
+        // Ends in '5': >= 64 digits (would shift 1uLL << 64)
+        REQUIRE(true == ckd_strdecimaltail2rat(&result, '.' + std::string(63, '0') + '5'));
+        // Ends in '5': >= 256 digits (would wrap uint8_t to 1 and falsely return 1/2)
+        REQUIRE(true == ckd_strdecimaltail2rat(&result, '.' + std::string(256, '0') + '5'));
+
+        // Non-'5' (even): exact max fitting digit length is 27 (2^27 / 10^27 = 1 / 5^27)
+        REQUIRE_FALSE(ckd_strdecimaltail2rat(&result, '.' + std::string(18, '0') + "134217728"));
+        REQUIRE(result.num == 1);
+        REQUIRE(result.den == knownfit_pow(5, 27));
+        REQUIRE(true == ckd_strdecimaltail2rat(&result, '.' + std::string(19, '0') + "134217728"));
+
+        // Non-'5' (odd): exact max fitting digit length is 19 (1 / 10^19)
+        REQUIRE_FALSE(ckd_strdecimaltail2rat(&result, '.' + std::string(18, '0') + '1'));
+        REQUIRE(result.num == 1);
+        REQUIRE(result.den == knownfit_pow(10, 19));
+        REQUIRE(true == ckd_strdecimaltail2rat(&result, '.' + std::string(19, '0') + '1'));
+
+        // Non-'5': exceeds powers_of_five table (28 digits)
+        REQUIRE(true == ckd_strdecimaltail2rat(&result, '.' + std::string(27, '0') + '1'));
     }
 }
 

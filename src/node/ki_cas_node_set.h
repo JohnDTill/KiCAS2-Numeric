@@ -90,19 +90,7 @@ public:
     }
 
     const NodeT& emplace(const NodeT& node) {
-        const size_t h = hasher(&node);
-        if((count + 1) * 4 >= slots.size() * 3)
-            grow();
-        const size_t mask = slots.size() - 1;
-        size_t i = h & mask;
-        while(slots[i].node){
-            if(slots[i].hash == h && equal(slots[i].node, &node))
-                return *slots[i].node;
-            i = (i + 1) & mask;
-        }
-        slots[i] = Slot{&node, h};
-        ++count;
-        return node;
+        return tryEmplace(&node, [&]() -> const NodeT& { return node; }).first;
     }
 
     void clear() noexcept {

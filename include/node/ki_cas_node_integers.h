@@ -18,7 +18,7 @@ struct NativeIntegerNode {
     Metadata metadata;
     uint64_t payload;
 
-    constexpr NativeIntegerNode(size_t node_index, uint64_t payload, Type type) NOEXCEPT_IN_RELEASE
+    constexpr NativeIntegerNode(uint32_t node_index, uint64_t payload, Type type) NOEXCEPT_IN_RELEASE
         : metadata(Metadata(node_index, type)), payload(payload) {
         ASSERT(metadata.type == TypeIntNativePos
                || metadata.type == TypeIntNativeNeg
@@ -49,7 +49,7 @@ struct BigIntegerNode {
     Metadata metadata;
     __mpz_struct payload;
 
-    constexpr BigIntegerNode(size_t node_index, __mpz_struct payload) NOEXCEPT_IN_RELEASE
+    constexpr BigIntegerNode(uint32_t node_index, __mpz_struct payload) NOEXCEPT_IN_RELEASE
         : metadata(Metadata(node_index, TypeIntBig)), payload(payload) {}
 
     constexpr operator Metadata&() noexcept { return metadata; }
@@ -237,10 +237,6 @@ public:
     /// Memoise an integer mode, making a copy if the node is not already memoised.
     /// This is useful if the original node is not part of the pool.
     static const Metadata& memoiseIntNodeWithCopy(const BigIntegerNode& node, NodePool& pool);
-
-    /// Memoise an integer mode, making the node canonical if is not already memoised.
-    /// The node should be owned by the pool.
-    static const Metadata& memoiseIntNodeFromSamePoolWithOwnership(const BigIntegerNode& node, NodePool& pool);
 };
 
 static_assert(Integer::getStaticMemoisedPositive(3).payload == 3);

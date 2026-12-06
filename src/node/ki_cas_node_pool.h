@@ -33,11 +33,11 @@ struct NodePool {
     NodePoolNaryManager nary_manager;
 
     // General management
-    size_t num_nodes =
+    uint32_t num_nodes =
         #include "ki_cas_constexpr_memoised_node_codegen_cnt_static_memoised.inc"
     ;
 
-    explicit NodePool(size_t initial_buffer_size = 64 * 1024) noexcept;
+    explicit NodePool(size_t initial_buffer_size = 64 * 1024) NOEXCEPT_IN_RELEASE;
 
     #ifndef NDEBUG
     void registerNode(const Metadata& node);

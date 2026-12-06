@@ -18,12 +18,12 @@ struct BinaryNode {
         : metadata(metadata), lhs(lhs), rhs(rhs) {}
 
     public: template<Type type> static constexpr BinaryNode constexprConstruct(
-            size_t node_index, const Metadata& lhs, const Metadata& rhs) noexcept {
+            uint32_t node_index, const Metadata& lhs, const Metadata& rhs) noexcept {
         DEBUG_ONLY( static_assert(isBinary(type)); )
         return BinaryNode(Metadata(node_index, type), lhs, rhs);
     }
 
-    BinaryNode(size_t node_index, Type type, const Metadata& lhs, const Metadata& rhs) NOEXCEPT_IN_RELEASE
+    BinaryNode(uint32_t node_index, Type type, const Metadata& lhs, const Metadata& rhs) NOEXCEPT_IN_RELEASE
         : metadata(Metadata(node_index, type)), lhs(lhs), rhs(rhs) {
         ASSERT(isBinary(type));
     }

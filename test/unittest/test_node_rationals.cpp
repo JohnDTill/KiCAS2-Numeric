@@ -25,10 +25,10 @@ void verifyStaticMemoisedRational(uint32_t num, uint32_t den) {
         REQUIRE_NO_COUNT(node.type == TypeZero);
         REQUIRE_NO_COUNT(NativeIntegerNode::downcast(node).payload == 0);
     }else if(reduced_den == 1){
-        REQUIRE_NO_COUNT(node.type == is_positive ? TypeIntNativePos : TypeIntNativeNeg);
+        REQUIRE_NO_COUNT(node.type == (is_positive ? TypeIntNativePos : TypeIntNativeNeg));
         REQUIRE_NO_COUNT(NativeIntegerNode::downcast(node).payload == reduced_num);
     }else{
-        REQUIRE_NO_COUNT(node.type == is_positive ? TypeRatNativePos : TypeRatNativeNeg);
+        REQUIRE_NO_COUNT(node.type == (is_positive ? TypeRatNativePos : TypeRatNativeNeg));
         REQUIRE_NO_COUNT(NativeRationalNode::downcast(node).payload.num == reduced_num);
         REQUIRE_NO_COUNT(NativeRationalNode::downcast(node).payload.den == reduced_den);
     }
@@ -59,10 +59,10 @@ static const NativeRational rat(uint64_t num, uint64_t den) {
     return NativeRational(num, den);
 }
 
-static const auto getRatWithBigDenominator(mp_limb_t low = 0) {
+static const auto getRatWithBigDenominator(mp_limb_t low = 0, uint64_t num = 1) {
     constexpr int num_limbs = static_cast<int>(sizeof(uint64_t) / sizeof(mp_limb_t)) + 1;
     __mpq_struct val;
-    mpz_init_set_u64(mpq_numref(&val), 1);
+    mpz_init_set_u64(mpq_numref(&val), num);
     mpz_init2(mpq_denref(&val), num_limbs * (8 * sizeof(mp_limb_t)));
     mpq_denref(&val)->_mp_size = num_limbs;
     for(int i = 1; i < num_limbs - 1; i++) mpq_denref(&val)->_mp_d[i] = 0;
@@ -87,14 +87,16 @@ TEST_CASE( "Invalid request for dynamically allocated rational" ) {
 TEST_CASE( "Range of static memoised rationals" ) {
     NodePool pool;
     for(uint64_t num = 0; num <= max; num++){
-        for(uint64_t den = 0; num <= max; num++){
-            if(den == 0) continue;
+        for(uint64_t den = 1; den <= max; den++){
             NativeRational val(num, den);
-            const Metadata& expected = Rational::getStaticMemoisedPositive(val.num, val.den);
+            const Metadata& expected = Rational::getStaticMemoisedPositive(
+                static_cast<uint32_t>(val.num), static_cast<uint32_t>(val.den));
+            const Metadata& neg_expected = Rational::getStaticMemoisedNegative(
+                static_cast<uint32_t>(val.num), static_cast<uint32_t>(val.den));
             REQUIRE_NO_COUNT(&Rational::createRationalPositive(val, pool) == &expected);
-            REQUIRE_NO_COUNT(&Rational::createRationalNegative(val, pool) == &expected);
+            REQUIRE_NO_COUNT(&Rational::createRationalNegative(val, pool) == &neg_expected);
             REQUIRE_NO_COUNT(&Rational::memoiseRationalPositive(val, pool) == &expected);
-            REQUIRE_NO_COUNT(&Rational::memoiseRationalNegative(val, pool) == &expected);
+            REQUIRE_NO_COUNT(&Rational::memoiseRationalNegative(val, pool) == &neg_expected);
 
             if(expected.type == TypeRatNativePos){
                 const NativeRationalNode& r = NativeRationalNode::downcast(expected);
@@ -282,6 +284,23 @@ TEST_CASE( "memoiseRatNodeWithCopy - big" ) {
         // it was copied to outer context
         REQUIRE(mpq_denref(&node_with_copy->payload)->_mp_d[0] == 5);
     }
+
+    // All memory is freed
+    LEAK_CHECK_REQUIRE(isAllGmpMemoryFreed_resetIfNot());
+}
+
+TEST_CASE( "memoiseRatNodeWithCopy - input remains valid after canonicalisation" ) {
+    __mpq_struct val = getRatWithBigDenominator(0, 2);
+
+    {
+        NodePool pool;
+        const NativeRationalNode* node_with_copy = &NativeRationalNode::downcast(Rational::memoiseRatWithCopy(val, pool));
+        REQUIRE(mpz_get_ui(&val._mp_num) == 2);
+        REQUIRE(node_with_copy->payload.num == 1);
+    }
+
+    REQUIRE(mpz_get_ui(&val._mp_num) == 2);
+    mpq_clear(&val);
 
     // All memory is freed
     LEAK_CHECK_REQUIRE(isAllGmpMemoryFreed_resetIfNot());

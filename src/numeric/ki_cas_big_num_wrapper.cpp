@@ -1,13 +1,13 @@
 #include "ki_cas_big_num_wrapper.h"
 
 #include <cassert>
+#include <cstring>
 #include "ki_cas_native_integer.h"
 #include "ki_cas_native_rational.h"
 #include <limits>
 
 #ifndef NDEBUG
 #include <cstdlib>
-#include <cstring>
 #include <iostream>
 #include <mutex>
 #include <unordered_set>
@@ -44,11 +44,18 @@ void fmpz_10_pow_ui(fmpz_t f, ulong rhs) {
     // Check this rather than specify it to make sure the macro worked
     static_assert(sizeof(powers_of_ten)/sizeof(size_t) == std::numeric_limits<size_t>::digits10+1);
 
-    if(rhs <= std::numeric_limits<size_t>::digits10){
-        fmpz_init_set_ui(f, powers_of_ten[rhs]);
+    if(rhs <= std::numeric_limits<size_t>::digits10) [[likely]] {
+        const uint64_t val = powers_of_ten[rhs];
+        if constexpr (sizeof(uint64_t) == sizeof(mp_limb_t)){
+            fmpz_init_set_ui(f, val);
+        }else{
+            fmpz_init(f);
+            fmpz_set_uiui(f, static_cast<mp_limb_t>(val >> 32), static_cast<mp_limb_t>(val));
+        }
     }else{
         fmpz_init(f);
         _fmpz_promote(f);
+        assert(rhs <= std::numeric_limits<mp_limb_t>::max());
         mpz_ui_pow_ui(COEFF_TO_PTR(*f), 10, rhs);
     }
 }
@@ -62,15 +69,16 @@ void mpz_init_set_strview(mpz_t f, std::string_view str) {
     for(const char ch : str) assert(ch >= '0' && ch <= '9');
     #endif
 
-    if(str.size() <= std::numeric_limits<size_t>::digits10){
+    if(str.size() <= std::numeric_limits<uint64_t>::digits10) [[likely]] {
         mpz_init_set_u64(f, knownfit_str2int(str));
     #ifdef __SIZEOF_INT128__
     }else if(str.size() <= std::numeric_limits<WideType>::digits10){
+        static_assert(sizeof(mp_limb_t) == sizeof(uint64_t));
         const DoubleInt val = knownfit_str2wideint(str);
-        fmpz ptr = 0;
-        fmpz_set_uiui(&ptr, val.high, val.low);
-        if(COEFF_IS_MPZ(ptr)) *f = *COEFF_TO_PTR(ptr);
-        else mpz_init_set_u64(f, ptr);
+        mpz_init2(f, 128);
+        f->_mp_d[0] = val.low;
+        f->_mp_d[1] = val.high;
+        f->_mp_size = val.high ? 2 : (val.low != 0);
     #endif
     }else{
         std::string copy(str);
@@ -92,7 +100,7 @@ fmpz fmpz_from_strview(std::string_view str) {
     for(const char ch : str) assert(ch >= '0' && ch <= '9');
     #endif
 
-    if(str.size() < COEFF_MAX_DIGITS){
+    if(str.size() < COEFF_MAX_DIGITS) [[likely]] {
         return knownfit_str2int(str);
 #ifdef __SIZEOF_INT128__
     }else if(str.size() <= std::numeric_limits<WideType>::digits10){
@@ -114,40 +122,44 @@ void fmpz_init_set_strview(fmpz_t f, std::string_view str) {
     *f = fmpz_from_strview(str);
 }
 
+template<class Writer>
+static void appendFormatted(std::string& str, size_t max_chars, Writer&& write, size_t skip_prefix = 0) {
+    constexpr size_t STACK_BUF_SIZE = 256;
+    if(max_chars <= STACK_BUF_SIZE) [[likely]] {
+        char buf[STACK_BUF_SIZE];
+        write(buf);
+        const size_t len = std::strlen(buf + skip_prefix);
+        str.append(buf + skip_prefix, len);
+    }else{
+        const size_t start = str.size();
+        str.resize(start + max_chars);
+        write(str.data() + start);
+        if(skip_prefix > 0){
+            const size_t len = std::strlen(str.data() + start + skip_prefix);
+            std::memmove(str.data() + start, str.data() + start + skip_prefix, len);
+            str.resize(start + len);
+        }else{
+            str.resize(start + std::strlen(str.data() + start));
+        }
+    }
+}
+
 void write_big_int(std::string& str, const mpz_t val) {
-    // Resize str to ensure sufficient capacity for the largest possible number
     static constexpr size_t base = 10;
     static constexpr size_t PLUS_ONE_FOR_SIGN = 1;
     static constexpr size_t PLUS_ONE_FOR_NULL_TERMINATOR = 1;
 
     const size_t max_digits = mpz_sizeinbase10upperbound(val) + (PLUS_ONE_FOR_SIGN + PLUS_ONE_FOR_NULL_TERMINATOR);
-    const size_t start_index = str.size();
-    str.resize(str.size() + max_digits);
-
-    // Append the number to the end of str
-    mpz_get_str(str.data() + start_index, base, val);
-
-    // Resize where prior allocation exceeded the actual need
-    const size_t null_terminator_index = str.find('\0', start_index);
-    str.resize(null_terminator_index);
+    appendFormatted(str, max_digits, [&](char* dst) { mpz_get_str(dst, base, val); });
 }
 
 void write_big_int(std::string& str, const fmpz_t val) {
-    // Resize str to ensure sufficient capacity for the largest possible number
     static constexpr size_t base = 10;
     static constexpr size_t PLUS_ONE_FOR_SIGN = 1;
     static constexpr size_t PLUS_ONE_FOR_NULL_TERMINATOR = 1;
 
     const size_t max_digits = fmpz_sizeinbase(val, base) + (PLUS_ONE_FOR_SIGN + PLUS_ONE_FOR_NULL_TERMINATOR);
-    const size_t start_index = str.size();
-    str.resize(str.size() + max_digits);
-
-    // Append the number to the end of str
-    fmpz_get_str(str.data() + start_index, base, val);
-
-    // Resize where prior allocation exceeded the actual need
-    const size_t null_terminator_index = str.find('\0', start_index);
-    str.resize(null_terminator_index);
+    appendFormatted(str, max_digits, [&](char* dst) { fmpz_get_str(dst, base, val); });
 }
 
 void write_big_int(std::string &str, const fmpz val) {
@@ -176,45 +188,34 @@ void write_big_int_term(std::string& str, const fmpz val) {
     if(COEFF_IS_MPZ(val)){
         write_big_int_term(str, COEFF_TO_PTR(val));
     }else{
-        str[str.size()-2] = (val > 0) ? '+' : '-';
+        str[str.size()-2] = (val >= 0) ? '+' : '-';
         write_native_int(str, std::abs(val));
     }
 }
 
 static void write_big_int(std::string& str, const fmpz_t val, bool is_negative) {
-    // Resize str to ensure sufficient capacity for the largest possible number
     static constexpr size_t base = 10;
     static constexpr size_t PLUS_ONE_FOR_SIGN = 1;
     static constexpr size_t PLUS_ONE_FOR_NULL_TERMINATOR = 1;
 
     const size_t max_digits = fmpz_sizeinbase(val, base) + (PLUS_ONE_FOR_SIGN + PLUS_ONE_FOR_NULL_TERMINATOR);
-    const size_t start_index = str.size();
-    str.resize(str.size() + max_digits);
-
-    // Append the number to the end of str, overwriting any sign character
-    const char backup = str[start_index-1];
-    fmpz_get_str(str.data() + start_index - is_negative, base, val);
-    str[start_index-1] = backup;
-
-    // Resize where prior allocation exceeded the actual need
-    const size_t null_terminator_index = str.find('\0', start_index);
-    str.resize(null_terminator_index);
+    appendFormatted(str, max_digits, [&](char* dst) { fmpz_get_str(dst, base, val); }, is_negative ? 1 : 0);
 }
 
 template<bool typeset_fraction> void write_big_rational(std::string& str, const mpq_t val) {
     const __mpz_struct& num = *mpq_numref(val);
     const __mpz_struct& den = *mpq_denref(val);
 
-    if(typeset_fraction){
+    if constexpr (typeset_fraction){
         const bool is_negative = (num._mp_size < 0);
         if(is_negative){
             str += '-';
-            str += "⁜f⏴";
+            str += "⁜frac⏴";
             __mpz_struct num_unsigned = num;
             num_unsigned._mp_size = -num_unsigned._mp_size;
             write_big_int(str, &num_unsigned);
         }else{
-            str += "⁜f⏴";
+            str += "⁜frac⏴";
             write_big_int(str, &num);
         }
         str += "⏵⏴";
@@ -227,14 +228,7 @@ template<bool typeset_fraction> void write_big_rational(std::string& str, const 
         static constexpr size_t PLUS_ONE_FOR_DIVISION = 1;
         const size_t max_digits = mpz_sizeinbase10upperbound(&num) + mpz_sizeinbase10upperbound(&den)
                                   + (PLUS_ONE_FOR_SIGN + PLUS_ONE_FOR_NULL_TERMINATOR + PLUS_ONE_FOR_DIVISION);
-        const size_t start_index = str.size();
-        str.resize(str.size() + max_digits);
-
-        mpq_get_str(str.data() + start_index, base, val);
-
-        // Resize where prior allocation exceeded the actual need
-        const size_t null_terminator_index = str.find('\0', start_index);
-        str.resize(null_terminator_index);
+        appendFormatted(str, max_digits, [&](char* dst) { mpq_get_str(dst, base, val); });
     }
 }
 
@@ -242,10 +236,10 @@ template<bool typeset_fraction> void write_big_rational(std::string& str, const 
     const fmpz* num = fmpq_numref(val);
     const fmpz* den = fmpq_denref(val);
 
-    if(typeset_fraction){
+    if constexpr (typeset_fraction){
         const bool is_negative = (fmpz_sgn(num) == -1);
         if(is_negative) str += '-';
-        str += "⁜f⏴";
+        str += "⁜frac⏴";
         write_big_int(str, num, is_negative);
         str += "⏵⏴";
         write_big_int(str, den, false);
@@ -257,14 +251,7 @@ template<bool typeset_fraction> void write_big_rational(std::string& str, const 
         static constexpr size_t PLUS_ONE_FOR_DIVISION = 1;
         const size_t max_digits = fmpz_sizeinbase10upperbound(num) + fmpz_sizeinbase10upperbound(den)
                                   + (PLUS_ONE_FOR_SIGN + PLUS_ONE_FOR_NULL_TERMINATOR + PLUS_ONE_FOR_DIVISION);
-        const size_t start_index = str.size();
-        str.resize(str.size() + max_digits);
-
-        _fmpq_get_str(str.data() + start_index, base, num, den);
-
-        // Resize where prior allocation exceeded the actual need
-        const size_t null_terminator_index = str.find('\0', start_index);
-        str.resize(null_terminator_index);
+        appendFormatted(str, max_digits, [&](char* dst) { _fmpq_get_str(dst, base, num, den); });
     }
 }
 template void write_big_rational<false>(std::string&, const fmpq_t);
@@ -312,19 +299,26 @@ template void write_big_rational_term<true>(std::string&, const fmpq);
 
 inline static fmpq conv(NativeRational val) {
     fmpq ans {0, 0};
-    fmpz_init_set_ui(&ans.num, val.num);
-    fmpz_init_set_ui(&ans.den, val.den);
+    if constexpr (sizeof(val.num) == sizeof(mp_limb_t)){
+        fmpz_set_ui(&ans.num, val.num);
+        fmpz_set_ui(&ans.den, val.den);
+    }else{
+        fmpz_set_uiui(&ans.num, static_cast<mp_limb_t>(val.num >> 32), static_cast<mp_limb_t>(val.num));
+        fmpz_set_uiui(&ans.den, static_cast<mp_limb_t>(val.den >> 32), static_cast<mp_limb_t>(val.den));
+    }
 
     return ans;
 }
 
 fmpq fmpq_from_decimal_str(std::string_view str) {
+    assert(!str.empty());
     const auto decimal_index = str.find('.');
     if(decimal_index == std::string::npos) return {fmpz_from_strview(str), *FMPZ_ONE};
     else return fmpq_from_decimal_str(str, decimal_index);
 }
 
 fmpq fmpq_from_decimal_str(std::string_view str, size_t decimal_index) {
+    assert(str.at(decimal_index) == '.');
     NativeRational result;
     if(ckd_strdecimal2rat(&result, str, decimal_index) == false)
         return conv(result);
@@ -344,6 +338,8 @@ fmpq fmpq_from_decimal_str(std::string_view str, size_t decimal_index) {
 }
 
 fmpq fmpq_from_scientific_str(std::string_view str) {
+    assert(!str.empty());
+
     NativeRational result;
     if(ckd_strscientific2rat(&result, str) == false)
         return conv(result);
@@ -393,7 +389,7 @@ fmpz fmpz_from_scientific_str(std::string_view str) {
     const std::string_view exp_digits = str.substr(exp_start);
 
     fmpz exp = fmpz_from_strview(exp_digits);
-    if(!fmpz_fits_si(&exp)){
+    if(COEFF_IS_MPZ(exp)){
         fmpz tenPower = 0;
         fmpz_10_pow_fmpz(&tenPower, &exp);
         fmpz_clear(&exp);
