@@ -59,61 +59,16 @@ NativeRational::operator uint64_t() const noexcept {
 bool operator==(NativeRational a, uint64_t b) noexcept {
     // n/d = b  ⇒  n = d*b
     // d*b overflow  ⇒  n ≠ d*b  (because n fits in uint64_t)
-
     uint64_t b_times_a_den;
-    return (ckd_mul(&b_times_a_den, a.den, b) == false) && (a.num == b_times_a_den);
+    return !ckd_mul(&b_times_a_den, a.den, b) && (a.num == b_times_a_den);
 }
 
-bool operator!=(NativeRational a, uint64_t b) noexcept {
-    uint64_t b_times_a_den;
-    return ckd_mul(&b_times_a_den, a.den, b) || (a.num != b_times_a_den);
-}
-
-bool operator==(uint64_t a, NativeRational b) noexcept {
-    return b == a;
-}
-
-bool operator!=(uint64_t a, NativeRational b) noexcept {
-    return b != a;
-}
-
-bool operator>(NativeRational a, uint64_t b) noexcept {
-    // n/d > b  ⇒  n > d*b
+std::strong_ordering operator<=>(NativeRational a, uint64_t b) noexcept {
+    // n/d <=> b  ⇒  n <=> d*b
     // d*b overflow  ⇒  n < d*b  (because n fits in uint64_t)
-
     uint64_t b_times_a_den;
-    return (ckd_mul(&b_times_a_den, a.den, b) == false) && (a.num > b_times_a_den);
-}
-
-bool operator>=(NativeRational a, uint64_t b) noexcept {
-    uint64_t b_times_a_den;
-    return (ckd_mul(&b_times_a_den, a.den, b) == false) && (a.num >= b_times_a_den);
-}
-
-bool operator<(NativeRational a, uint64_t b) noexcept {
-    uint64_t b_times_a_den;
-    return ckd_mul(&b_times_a_den, a.den, b) || (a.num < b_times_a_den);
-}
-
-bool operator<=(NativeRational a, uint64_t b) noexcept {
-    uint64_t b_times_a_den;
-    return ckd_mul(&b_times_a_den, a.den, b) || (a.num <= b_times_a_den);
-}
-
-bool operator>(uint64_t a, NativeRational b) noexcept {
-    return b < a;
-}
-
-bool operator>=(uint64_t a, NativeRational b) noexcept {
-    return b <= a;
-}
-
-bool operator<(uint64_t a, NativeRational b) noexcept {
-    return b > a;
-}
-
-bool operator<=(uint64_t a, NativeRational b) noexcept {
-    return b >= a;
+    if(ckd_mul(&b_times_a_den, a.den, b)) return std::strong_ordering::less;
+    return a.num <=> b_times_a_den;
 }
 
 bool operator==(NativeRational a, NativeRational b) noexcept {
@@ -121,26 +76,9 @@ bool operator==(NativeRational a, NativeRational b) noexcept {
     return mul64x64(a.num, b.den) == mul64x64(b.num, a.den);
 }
 
-bool operator!=(NativeRational a, NativeRational b) noexcept {
-    return !(a == b);
-}
-
-bool operator>(NativeRational a, NativeRational b) noexcept {
-    // a/b > c/d  ⇒  a*d > c*b
-    return mul64x64(a.num, b.den) > mul64x64(b.num, a.den);
-}
-
-bool operator>=(NativeRational a, NativeRational b) noexcept {
-    // a/b ≥ c/d  ⇒  a*d ≥ c*b
-    return mul64x64(a.num, b.den) >= mul64x64(b.num, a.den);
-}
-
-bool operator<(NativeRational a, NativeRational b) noexcept {
-    return b > a;
-}
-
-bool operator<=(NativeRational a, NativeRational b) noexcept {
-    return b >= a;
+std::strong_ordering operator<=>(NativeRational a, NativeRational b) noexcept {
+    // a/b <=> c/d  ⇒  a*d <=> c*b
+    return mul64x64(a.num, b.den) <=> mul64x64(b.num, a.den);
 }
 
 void NativeRational::reduceInPlace() noexcept {

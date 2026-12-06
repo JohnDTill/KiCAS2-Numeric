@@ -4,6 +4,7 @@
 #include "ki_cas_test_hooks.h"
 #include "ki_cas_typesetting_flags.h"
 #include <cinttypes>
+#include <compare>
 #include <stddef.h>
 #include <string>
 
@@ -27,24 +28,10 @@ struct NativeRational {
     explicit operator uint64_t() const noexcept;
 
     friend bool operator==(NativeRational a, uint64_t b) noexcept;
-    friend bool operator!=(NativeRational a, uint64_t b) noexcept;
-    friend bool operator==(uint64_t a, NativeRational b) noexcept;
-    friend bool operator!=(uint64_t a, NativeRational b) noexcept;
-    friend bool operator>(NativeRational a, uint64_t b) noexcept;
-    friend bool operator>=(NativeRational a, uint64_t b) noexcept;
-    friend bool operator<(NativeRational a, uint64_t b) noexcept;
-    friend bool operator<=(NativeRational a, uint64_t b) noexcept;
-    friend bool operator>(uint64_t a, NativeRational b) noexcept;
-    friend bool operator>=(uint64_t a, NativeRational b) noexcept;
-    friend bool operator<(uint64_t a, NativeRational b) noexcept;
-    friend bool operator<=(uint64_t a, NativeRational b) noexcept;
+    friend std::strong_ordering operator<=>(NativeRational a, uint64_t b) noexcept;
 
     friend bool operator==(NativeRational a, NativeRational b) noexcept;
-    friend bool operator!=(NativeRational a, NativeRational b) noexcept;
-    friend bool operator>(NativeRational a, NativeRational b) noexcept;
-    friend bool operator>=(NativeRational a, NativeRational b) noexcept;
-    friend bool operator<(NativeRational a, NativeRational b) noexcept;
-    friend bool operator<=(NativeRational a, NativeRational b) noexcept;
+    friend std::strong_ordering operator<=>(NativeRational a, NativeRational b) noexcept;
 
     /// Canonicalise by eliminating common factors in numerator and denominator
     void reduceInPlace() noexcept;
