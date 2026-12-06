@@ -4,8 +4,8 @@
 namespace KiCAS2 {
 
 #ifndef NDEBUG
-#define ASSERT(x) if(!(x)) throw("KiCAS assertion failed");
-#define DEBUG_ONLY(x) x
+#define ASSERT(x) do{ if(!(x)) throw("KiCAS assertion failed"); } while (0)
+#define DEBUG_ONLY(x)  x
 #define NOEXCEPT_IN_RELEASE
 #else
 #define ASSERT(x)

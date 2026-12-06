@@ -68,7 +68,7 @@ struct NaryHashUnordered {
         ASSERT(isNaryUnordered(a.type));
         size_t hash = hashU64(a.type);
         for(auto child : a.kids)
-            hash ^= hashPtr(child);
+            hash += hashPtr(child);
         return hash;
     }
 
@@ -79,18 +79,20 @@ struct NaryHashUnordered {
 
 struct NaryEqualityUnordered {
     std::vector<NodeScratchSpace>* scratch;
+    const uint32_t* num_nodes;
 
-    explicit NaryEqualityUnordered(std::vector<NodeScratchSpace>& s) noexcept : scratch(&s) {}
+    NaryEqualityUnordered(std::vector<NodeScratchSpace>& s, const uint32_t& n) noexcept
+        : scratch(&s), num_nodes(&n) {}
 
-    bool operator()(NaryNodeKey a, NaryNodeKey b) const NOEXCEPT_IN_RELEASE;
-    bool operator()(const NaryNode* a, const NaryNode* b) const NOEXCEPT_IN_RELEASE {
+    bool operator()(NaryNodeKey a, NaryNodeKey b) const;
+    bool operator()(const NaryNode* a, const NaryNode* b) const {
         return (*this)(NaryNodeKey{a->metadata.type, a->kids()},
                        NaryNodeKey{b->metadata.type, b->kids()});
     }
-    bool operator()(const NaryNode* a, NaryNodeKey b) const NOEXCEPT_IN_RELEASE {
+    bool operator()(const NaryNode* a, NaryNodeKey b) const {
         return (*this)(NaryNodeKey{a->metadata.type, a->kids()}, b);
     }
-    bool operator()(NaryNodeKey a, const NaryNode* b) const NOEXCEPT_IN_RELEASE {
+    bool operator()(NaryNodeKey a, const NaryNode* b) const {
         return (*this)(a, NaryNodeKey{b->metadata.type, b->kids()});
     }
 };
@@ -98,18 +100,20 @@ struct NaryEqualityUnordered {
 #ifdef SUPPORT_NONUNIQUE_UNSORTED
 struct NaryEqualityUnorderedNonunique {
     std::vector<NodeScratchSpace>* scratch;
+    const uint32_t* num_nodes;
 
-    explicit NaryEqualityUnorderedNonunique(std::vector<NodeScratchSpace>& s) noexcept : scratch(&s) {}
+    NaryEqualityUnorderedNonunique(std::vector<NodeScratchSpace>& s, const uint32_t& n) noexcept
+        : scratch(&s), num_nodes(&n) {}
 
-    bool operator()(NaryNodeKey a, NaryNodeKey b) const NOEXCEPT_IN_RELEASE;
-    bool operator()(const NaryNode* a, const NaryNode* b) const NOEXCEPT_IN_RELEASE {
+    bool operator()(NaryNodeKey a, NaryNodeKey b) const;
+    bool operator()(const NaryNode* a, const NaryNode* b) const {
         return (*this)(NaryNodeKey{a->metadata.type, a->kids()},
                        NaryNodeKey{b->metadata.type, b->kids()});
     }
-    bool operator()(const NaryNode* a, NaryNodeKey b) const NOEXCEPT_IN_RELEASE {
+    bool operator()(const NaryNode* a, NaryNodeKey b) const {
         return (*this)(NaryNodeKey{a->metadata.type, a->kids()}, b);
     }
-    bool operator()(NaryNodeKey a, const NaryNode* b) const NOEXCEPT_IN_RELEASE {
+    bool operator()(NaryNodeKey a, const NaryNode* b) const {
         return (*this)(a, NaryNodeKey{b->metadata.type, b->kids()});
     }
 };
@@ -124,10 +128,10 @@ struct NodePoolNaryManager {
     NodeSet<NaryNode, NaryHashUnordered, NaryEqualityUnorderedNonunique> memoised_unordered_nonunique;
     #endif
 
-    explicit NodePoolNaryManager(std::vector<NodeScratchSpace>& scratch)
-        : memoised_unordered(NaryHashUnordered{}, NaryEqualityUnordered{scratch})
+    NodePoolNaryManager(std::vector<NodeScratchSpace>& scratch, const uint32_t& num_nodes)
+        : memoised_unordered(NaryHashUnordered{}, NaryEqualityUnordered{scratch, num_nodes})
     #ifdef SUPPORT_NONUNIQUE_UNSORTED
-        , memoised_unordered_nonunique(NaryHashUnordered{}, NaryEqualityUnorderedNonunique{scratch})
+        , memoised_unordered_nonunique(NaryHashUnordered{}, NaryEqualityUnorderedNonunique{scratch, num_nodes})
     #endif
     {}
 };

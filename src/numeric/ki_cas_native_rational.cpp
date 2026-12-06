@@ -158,215 +158,14 @@ NativeRational NativeRational::reciprocal() const noexcept {
     return NativeRational(den, num);
 }
 
-bool ckd_mul(NativeRational* result, NativeRational a, uint64_t b) noexcept {
-    result->den = a.den;
-    if(ckd_mul(&result->num, a.num, b) == false) return false;
-
-    // Resist expanding if possible
-    const uint64_t gcd_a_den_b = std::gcd(a.den, b);
-    if(gcd_a_den_b != 1){
-        b /= gcd_a_den_b;
-        result->den /= gcd_a_den_b;
-        if(ckd_mul(&result->num, a.num, b) == false) return false;
-    }
-
-    const uint64_t gcd_a = std::gcd(a.num, a.den);
-    if(gcd_a != 1){
-        a.num /= gcd_a;
-        result->den /= gcd_a;
-        return ckd_mul(&result->num, a.num, b);
-    }
-
-    return true;
-}
-
-bool ckd_mul(NativeRational* result, NativeRational a, NativeRational b) noexcept {
-    if(ckd_mul(&result->num, a.num, b.num) == false && ckd_mul(&result->den, a.den, b.den) == false)
-        return false;
-
-    const uint64_t gcd_a = std::gcd(a.num, a.den);
-    if(gcd_a != 1){
-        a.num /= gcd_a;
-        a.den /= gcd_a;
-
-        if(ckd_mul(&result->num, a.num, b.num) == false && ckd_mul(&result->den, a.den, b.den) == false)
-            return false;
-    }
-
-    const uint64_t gcd_b = std::gcd(b.num, b.den);
-    if(gcd_b != 1){
-        b.num /= gcd_b;
-        b.den /= gcd_b;
-
-        if(ckd_mul(&result->num, a.num, b.num) == false && ckd_mul(&result->den, a.den, b.den) == false)
-            return false;
-    }
-
-    const uint64_t gcd_a_num_b_den = std::gcd(a.num, b.den);
-    if(gcd_a_num_b_den != 1){
-        a.num /= gcd_a_num_b_den;
-        b.den /= gcd_a_num_b_den;
-
-        if(ckd_mul(&result->num, a.num, b.num) == false && ckd_mul(&result->den, a.den, b.den) == false)
-            return false;
-    }
-
-    const uint64_t gcd_b_num_a_den = std::gcd(b.num, a.den);
-    if(gcd_b_num_a_den != 1){
-        b.num /= gcd_b_num_a_den;
-        a.den /= gcd_b_num_a_den;
-
-        if(ckd_mul(&result->num, a.num, b.num) == false && ckd_mul(&result->den, a.den, b.den) == false)
-            return false;
-    }
-
-    return true;
-}
-
-bool ckd_div(NativeRational* result, NativeRational a, uint64_t b) noexcept {
-    assert(b != 0);
-
-    result->num = a.num;
-    if(ckd_mul(&result->den, a.den, b) == false) return false;
-
-    // Resist expanding if possible
-    const uint64_t gcd_a_num_b = std::gcd(a.num, b);
-    if(gcd_a_num_b != 1){
-        b /= gcd_a_num_b;
-        result->num /= gcd_a_num_b;
-        if(ckd_mul(&result->den, a.den, b) == false) return false;
-    }
-
-    const uint64_t gcd_a = std::gcd(a.num, a.den);
-    if(gcd_a != 1){
-        a.den /= gcd_a;
-        result->num /= gcd_a;
-        return ckd_mul(&result->den, a.den, b);
-    }
-
-    return true;
-}
-
-bool ckd_div(NativeRational* result, NativeRational a, NativeRational b) noexcept {
-    return ckd_mul(result, a, b.reciprocal());
-}
-
-bool ckd_add(NativeRational* result, NativeRational a, uint64_t b) noexcept {
-    // n/d + b = (n + b*d) / d
-
-    uint64_t b_times_a_den;
-    if(ckd_mul(&b_times_a_den, b, a.den)){
-        const uint64_t gcd_a = std::gcd(a.num, a.den);
-        if(gcd_a == 1) return true;
-        a.den /= gcd_a;
-        if(ckd_mul(&b_times_a_den, b, a.den)) return true;
-        a.num /= gcd_a;
-    }
-
-    result->den = a.den;
-    return ckd_add(&result->num, a.num, b_times_a_den);
-}
-
-bool ckd_add(NativeRational* result, NativeRational a, NativeRational b) noexcept {
-    // a/b + c/d = (a*d + b*c) / (b*d)
-    uint64_t a_num_times_b_den;
-    uint64_t b_num_times_a_den;
-
-    if(ckd_mul(&result->den, a.den, b.den) == false
-       && ckd_mul(&a_num_times_b_den, a.num, b.den) == false
-       && ckd_mul(&b_num_times_a_den, b.num, a.den) == false
-       && ckd_add(&result->num, a_num_times_b_den, b_num_times_a_den) == false)
-        return false;
-
-    const uint64_t gcd_a_den_b_den = std::gcd(a.den, b.den);
-    const uint64_t gcd_a = std::gcd(a.num, a.den);
-    const uint64_t gcd_b = std::gcd(b.num, b.den);
-
-    const uint64_t a_den_divisor = knownfit_mul(gcd_a, gcd_a_den_b_den);
-    const uint64_t b_den_divior = knownfit_mul(gcd_b, gcd_a_den_b_den);
-
-    if(a_den_divisor != 1) a.den /= a_den_divisor;
-    if(b_den_divior != 1) b.den /= b_den_divior;
-    if(gcd_a != 1) a.num /= gcd_a;
-    if(gcd_b != 1) b.num /= gcd_b;
-
-    return ckd_mul(&result->den, a.den, b.den*gcd_a_den_b_den)
-       || ckd_mul(&a_num_times_b_den, a.num, b.den)
-       || ckd_mul(&b_num_times_a_den, b.num, a.den)
-       || ckd_add(&result->num, a_num_times_b_den, b_num_times_a_den);
-}
-
-NativeRational sub(NativeRational a, uint64_t b) noexcept {
-    assert(a >= b);
-    // a ≥ b  ⇒  a.den * b <= std::numeric_limits<uint64_t>::max(), so no overflow logic
-    // n/d - b = (n - b*d) / d
-    return NativeRational(knownfit_sub(a.num, knownfit_mul(a.den, b)), a.den);
-}
-
-bool ckd_sub(NativeRational* result, uint64_t a, NativeRational b) noexcept {
-    assert(a >= b);
-
-    // a - n/d = (a*d - n) / d
-
-    uint64_t a_times_b_den;
-    if(ckd_mul(&a_times_b_den, a, b.den)){
-        const uint64_t gcd_b = std::gcd(b.num, b.den);
-        if(gcd_b == 1) return true;
-        b.den /= gcd_b;
-        if(ckd_mul(&a_times_b_den, a, b.den)) return true;
-        b.num /= gcd_b;
-    }
-
-    result->den = b.den;
-    result->num = knownfit_sub(a_times_b_den, b.num);
-
-    return false;
-}
-
-bool ckd_sub(NativeRational* result, NativeRational a, NativeRational b) noexcept {
-    assert(a >= b);
-
-    // a/b - c/d = (a*d - b*c) / (b*d)
-    uint64_t a_num_times_b_den;
-    uint64_t b_num_times_a_den;
-
-    if(ckd_mul(&result->den, a.den, b.den) == false
-        && ckd_mul(&a_num_times_b_den, a.num, b.den) == false
-        && ckd_mul(&b_num_times_a_den, b.num, a.den) == false){
-        result->num = knownfit_sub(a_num_times_b_den, b_num_times_a_den);
-        return false;
-    }
-
-    const uint64_t gcd_a_den_b_den = std::gcd(a.den, b.den);
-    const uint64_t gcd_a = std::gcd(a.num, a.den);
-    const uint64_t gcd_b = std::gcd(b.num, b.den);
-
-    const uint64_t a_den_divisor = knownfit_mul(gcd_a, gcd_a_den_b_den);
-    const uint64_t b_den_divior = knownfit_mul(gcd_b, gcd_a_den_b_den);
-
-    if(a_den_divisor != 1) a.den /= a_den_divisor;
-    if(b_den_divior != 1) b.den /= b_den_divior;
-    if(gcd_a != 1) a.num /= gcd_a;
-    if(gcd_b != 1) b.num /= gcd_b;
-
-    if(ckd_mul(&result->den, a.den, b.den * gcd_a_den_b_den) == false
-        && ckd_mul(&a_num_times_b_den, a.num, b.den) == false
-        && ckd_mul(&b_num_times_a_den, b.num, a.den) == false){
-        result->num = knownfit_sub(a_num_times_b_den, b_num_times_a_den);
-        return false;
-    }
-
-    return true;
-}
-
 template<bool typeset_fraction>
 void write_native_rational(std::string& str, NativeRational val) {
-    if(typeset_fraction) str += "⁜f⏴";
+    if constexpr (typeset_fraction) str += "⁜frac⏴";
     write_native_int(str, val.num);
-    if(typeset_fraction) str += "⏵⏴";
+    if constexpr (typeset_fraction) str += "⏵⏴";
     else str += '/';
     write_native_int(str, val.den);
-    if(typeset_fraction) str += "⏵";
+    if constexpr (typeset_fraction) str += "⏵";
 }
 template void write_native_rational<false>(std::string&, NativeRational);
 template void write_native_rational<true>(std::string&, NativeRational);
@@ -463,9 +262,9 @@ bool write_native_rational_in_decimal_fmt(std::string& str, NativeRational val){
     const uint64_t digits_num = str.size() - sze_before_num;
 
     if(digits_num <= num_decimal_places){
-        std::string to_insert = "0.";
-        to_insert.insert(to_insert.end(), (num_decimal_places - digits_num), '0');
-        str.insert(str.begin()+sze_before_num, to_insert.cbegin(), to_insert.cend());
+        const size_t pad = static_cast<size_t>(num_decimal_places - digits_num);
+        str.insert(static_cast<size_t>(sze_before_num), 2 + pad, '0');
+        str[static_cast<size_t>(sze_before_num) + 1] = '.';
     }else{
         str.insert(str.end()-num_decimal_places, '.');
     }
@@ -564,6 +363,7 @@ bool ckd_strdecimaltail2rat(NativeRational* result, std::string_view str) noexce
 }
 
 bool ckd_strdecimal2rat(NativeRational* result, std::string_view str) noexcept {
+    assert(!str.empty());
     return ckd_strdecimal2rat(result, str, str.find('.'));
 }
 
@@ -682,7 +482,7 @@ static bool ckd_strinteger2rat_times10toNeg(NativeRational* result, std::string_
 
         if(num_trailing_digits_after_shift > std::numeric_limits<uint64_t>::digits10) return true;
         buffer[0] = '.';
-        copy(buffer+1, digits.substr(power));
+        copy(buffer+1, digits.substr(num_leading_digits_after_shift));
 
         return ckd_strdecimaltail2rat(result, std::string_view(buffer, 1+num_trailing_digits_after_shift))
                || ckd_mul(&leading, leading, result->den)

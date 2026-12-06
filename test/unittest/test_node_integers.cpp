@@ -64,9 +64,9 @@ void memoisedRangeCheck(int64_t val, NodePool& pool){
 
 TEST_CASE( "Range of static memoised integers" ) {
     NodePool pool;
-    for(uint64_t val = 0; val < IntegerTestAccessor::staticMemoisedMax; val++)
+    for(uint64_t val = 0; val <= IntegerTestAccessor::staticMemoisedMax; val++)
         memoisedRangeCheck<true>(val, pool);
-    for(uint64_t val = 0; val < IntegerTestAccessor::staticMemoisedMin; val++)
+    for(uint64_t val = 0; val <= IntegerTestAccessor::staticMemoisedMin; val++)
         memoisedRangeCheck<false>(val, pool);
     LEAK_CHECK_REQUIRE(isAllGmpMemoryFreed_resetIfNot());
 }

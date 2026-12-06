@@ -67,19 +67,20 @@ TEST_CASE("delayed normalisation") {
         { 233,  31 },
     };
 
-    BENCHMARK_ADVANCED( "native" )(Catch::Benchmark::Chronometer meter) {
-        bool overflow = false;
+    // EVENTUALLY: re-enable this with rational arithmetic
+    // BENCHMARK_ADVANCED( "native" )(Catch::Benchmark::Chronometer meter) {
+    //     bool overflow = false;
 
-        meter.measure([&](){
-            NativeRational result(1, 1);
+    //     meter.measure([&](){
+    //         NativeRational result(1, 1);
 
-            for(const auto entry : fibonacci_and_prime_sequences)
-                overflow |= ckd_mul(&result, result, NativeRational(entry.first, entry.second));
-            result.reduceInPlace();
-        });
+    //         for(const auto entry : fibonacci_and_prime_sequences)
+    //             overflow |= ckd_mul(&result, result, NativeRational(entry.first, entry.second));
+    //         result.reduceInPlace();
+    //     });
 
-        REQUIRE_FALSE(overflow);
-    };
+    //     REQUIRE_FALSE(overflow);
+    // };
 
     BENCHMARK_ADVANCED( "fmpq_t" )(Catch::Benchmark::Chronometer meter) {
         meter.measure([&](){

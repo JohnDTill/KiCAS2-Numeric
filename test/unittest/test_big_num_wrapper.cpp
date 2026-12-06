@@ -4,7 +4,7 @@
 
 using namespace KiCAS2;
 
-static constexpr size_t MAX = std::numeric_limits<size_t>::max();
+static constexpr size_t MAX = std::numeric_limits<mp_limb_t>::max();
 
 TEST_CASE( "GMP memory leak detection mechanism" ) {
     LEAK_CHECK_REQUIRE(isAllGmpMemoryFreed_resetIfNot());
@@ -118,7 +118,7 @@ TEST_CASE( "fmpz_sizeinbase10upperbound" ) {
     REQUIRE(fmpz_sizeinbase10upperbound(val) >= fmpz_sizeinbase(val, 10));
     fmpz_clear(val);
 
-    fmpz_init_set_si(val, MAX);
+    fmpz_init_set_ui(val, MAX);
     REQUIRE(fmpz_sizeinbase10upperbound(val) >= fmpz_sizeinbase(val, 10));
     fmpz_clear(val);
 
@@ -334,7 +334,7 @@ TEST_CASE( "write_big_rational" ) {
     SECTION("typeset basic"){
         fmpq_set_ui(big_num, 3, 2);
         write_big_rational<TYPESET_OUTPUT>(str, big_num);
-        REQUIRE(str == "x + ⁜f⏴3⏵⏴2⏵");
+        REQUIRE(str == "x + ⁜frac⏴3⏵⏴2⏵");
     }
 
     SECTION("plaintext basic negative"){
@@ -346,7 +346,7 @@ TEST_CASE( "write_big_rational" ) {
     SECTION("typeset basic negative"){
         fmpq_set_si(big_num, -3, 2);
         write_big_rational<TYPESET_OUTPUT>(str, big_num);
-        REQUIRE(str == "x + -⁜f⏴3⏵⏴2⏵");
+        REQUIRE(str == "x + -⁜frac⏴3⏵⏴2⏵");
     }
 
     SECTION("plaintext big"){
@@ -360,7 +360,7 @@ TEST_CASE( "write_big_rational" ) {
         fmpz_set_ui(num, 1);
         fmpz_fac_ui(den, 30);
         write_big_rational<TYPESET_OUTPUT>(str, big_num);
-        REQUIRE(str == "x + ⁜f⏴1⏵⏴265252859812191058636308480000000⏵");
+        REQUIRE(str == "x + ⁜frac⏴1⏵⏴265252859812191058636308480000000⏵");
     }
 
     SECTION("plaintext big negative"){
@@ -374,7 +374,7 @@ TEST_CASE( "write_big_rational" ) {
         fmpz_set_si(num, -1);
         fmpz_fac_ui(den, 30);
         write_big_rational<TYPESET_OUTPUT>(str, big_num);
-        REQUIRE(str == "x + -⁜f⏴1⏵⏴265252859812191058636308480000000⏵");
+        REQUIRE(str == "x + -⁜frac⏴1⏵⏴265252859812191058636308480000000⏵");
     }
 
     fmpq_clear(big_num);
@@ -398,7 +398,7 @@ TEST_CASE( "write_big_rational_term" ) {
     SECTION("typeset basic"){
         fmpq_set_ui(big_num, 3, 2);
         write_big_rational_term<TYPESET_OUTPUT>(str, *big_num);
-        REQUIRE(str == "x + ⁜f⏴3⏵⏴2⏵");
+        REQUIRE(str == "x + ⁜frac⏴3⏵⏴2⏵");
     }
 
     SECTION("plaintext basic negative"){
@@ -410,7 +410,7 @@ TEST_CASE( "write_big_rational_term" ) {
     SECTION("typeset basic negative"){
         fmpq_set_si(big_num, -3, 2);
         write_big_rational_term<TYPESET_OUTPUT>(str, *big_num);
-        REQUIRE(str == "x - ⁜f⏴3⏵⏴2⏵");
+        REQUIRE(str == "x - ⁜frac⏴3⏵⏴2⏵");
     }
 
     SECTION("plaintext big"){
@@ -424,7 +424,7 @@ TEST_CASE( "write_big_rational_term" ) {
         fmpz_set_ui(num, 1);
         fmpz_fac_ui(den, 30);
         write_big_rational_term<TYPESET_OUTPUT>(str, *big_num);
-        REQUIRE(str == "x + ⁜f⏴1⏵⏴265252859812191058636308480000000⏵");
+        REQUIRE(str == "x + ⁜frac⏴1⏵⏴265252859812191058636308480000000⏵");
     }
 
     SECTION("plaintext big negative"){
@@ -438,7 +438,7 @@ TEST_CASE( "write_big_rational_term" ) {
         fmpz_set_si(num, -1);
         fmpz_fac_ui(den, 30);
         write_big_rational_term<TYPESET_OUTPUT>(str, *big_num);
-        REQUIRE(str == "x - ⁜f⏴1⏵⏴265252859812191058636308480000000⏵");
+        REQUIRE(str == "x - ⁜frac⏴1⏵⏴265252859812191058636308480000000⏵");
     }
 
     fmpq_clear(big_num);

@@ -43,8 +43,8 @@ TEST_CASE( "strdecimal2floatingpoint_valid_region" ){
 }
 
 TEST_CASE( "strscientific2floatingpoint" ){
-    REQUIRE( std::abs(strscientific2floatingpoint("0.42e2")) - 42.0 < 1e-9 );
-    REQUIRE( std::abs(strscientific2floatingpoint("12.34e-2")) - 0.1234 < 1e-9 );
+    REQUIRE( std::abs(strscientific2floatingpoint("0.42e2") - 42.0) < 1e-9 );
+    REQUIRE( std::abs(strscientific2floatingpoint("12.34e-2") - 0.1234) < 1e-9 );
 }
 
 TEST_CASE( "strscientific2floatingpoint_valid_region" ){

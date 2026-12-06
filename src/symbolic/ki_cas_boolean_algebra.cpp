@@ -17,11 +17,11 @@ const Metadata& logicalNot(const Metadata& arg, NodePool& pool) {
     }
 }
 
-#define FRAME_RETURN(x) { \
+#define FRAME_RETURN(x) do { \
     const Metadata& ans = x; \
     stack.popFrame(); \
     return ans; \
-}
+} while (0);
 
 const Metadata& logicalAnd(NodeStack& stack, NodePool& pool) {
     // Annihilator rule: any condition being FALSE makes the OR expression FALSE

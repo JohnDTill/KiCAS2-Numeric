@@ -10,7 +10,7 @@ template<Type type>
 const UnaryNode& Unary::createUnary(const Metadata& child, NodePool& pool) {
     ASSERT(isUnary(type));
 
-    void* ptr = pool.mem.allocate(sizeof(UnaryNode));
+    void* ptr = pool.mem.allocate(sizeof(UnaryNode), alignof(UnaryNode));
     const UnaryNode& node = *new (ptr) UnaryNode(pool.num_nodes++, type, child);
     REGISTER_NODE(pool, node);
 

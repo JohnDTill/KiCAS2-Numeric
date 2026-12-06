@@ -41,13 +41,13 @@ static void appendTypeset(std::string& out, const Metadata& node, TypesetContext
 template<bool is_term>
 static void bigIntAppend(std::string& out, const Metadata& node) {
     const BigIntegerNode& n = BigIntegerNode::downcast(node);
-    if(is_term) write_big_int_term(out, &n.payload);
+    if constexpr (is_term) write_big_int_term(out, &n.payload);
     else write_big_int(out, &n.payload);
 }
 
 template<bool is_term>
 static void negIntAppend(std::string& out, const Metadata& node) {
-    if(is_term){
+    if constexpr (is_term){
         ASSERT(out[out.size()-2] == '+');
         ASSERT(out[out.size()-1] == ' ');
 
@@ -64,22 +64,22 @@ static void negIntAppend(std::string& out, const Metadata& node) {
 template<bool is_term>
 static void floatAppend(std::string& out, const Metadata& node) {
     const FloatNode& n = FloatNode::downcast(node);
-    if(is_term) write_float_term(out, n.payload);
+    if constexpr (is_term) write_float_term(out, n.payload);
     else write_float(out, n.payload);
 }
 
 template<bool is_term>
 static void bigratAppendTypeset(std::string& out, const Metadata& node) {
     const BigRationalNode& n = BigRationalNode::downcast(node);
-    if(is_term) write_big_rational_term<true>(out, &n.payload);
+    if constexpr (is_term) write_big_rational_term<true>(out, &n.payload);
     else write_big_rational<true>(out, &n.payload);
 }
 
 template<bool is_term, bool is_negative>
 static void natratAppendTypeset(std::string& out, const Metadata& node) {
     const NativeRationalNode& n = NativeRationalNode::downcast(node);
-    if(is_negative){
-        if(is_term){
+    if constexpr (is_negative){
+        if constexpr (is_term){
             ASSERT(out[out.size()-2] == '+');
             ASSERT(out[out.size()-1] == ' ');
             out[out.size()-2] = '-';
@@ -104,7 +104,7 @@ static void multiplicationAppendTypeset(std::string& out, const Metadata& node, 
     ASSERT(front != Integer::getStaticMemoisedPositive(1));
 
     if(front == Integer::getStaticMemoisedNegative(1)){
-        if(is_term) out[out.size()-2] = '-';
+        if constexpr (is_term) out[out.size()-2] = '-';
         else out += '-';
 
         for(const auto kid : n.kidsFrom2nd())
@@ -126,36 +126,37 @@ static void powerAppendTypesetRational(std::string& out, const BinaryNode& n, Ty
 
     const NativeRational exp = NativeRationalNode::downcast(n.rhs).payload;
 
-    if(exp.num == 1 && exp_is_positive){
+    if(exp.num == 1){
         ctx.prec = PrecNone;
-        if(exp.den == 2){
-            out += "⁜sqrt⏴";
-            appendTypeset(out, n.lhs, ctx);
-            out += "⏵";
+        if constexpr (exp_is_positive){
+            if(exp.den == 2){
+                out += "⁜sqrt⏴";
+                appendTypeset(out, n.lhs, ctx);
+                out += "⏵";
+            }else{
+                out += "⁜nrt⏴";
+                write_native_int(out, exp.den);
+                out += "⏵⏴";
+                appendTypeset(out, n.lhs, ctx);
+                out += "⏵";
+            }
         }else{
-            out += "⁜nrt⏴";
-            write_native_int(out, exp.den);
-            out += "⏵⏴";
-            appendTypeset(out, n.lhs, ctx);
-            out += "⏵";
-        }
-    }else if(exp.num == 1 && !exp_is_positive){
-        ctx.prec = PrecNone;
-        if(exp.den == 2){
-            out += "⁜frac⏴1⏵⏴⁜sqrt⏴";
-            appendTypeset(out, n.lhs, ctx);
-            out += "⏵⏵";
-        }else{
-            out += "⁜frac⏴1⏵⏴nrt⏴";
-            write_native_int(out, exp.den);
-            out += "⏵⏴";
-            appendTypeset(out, n.lhs, ctx);
-            out += "⏵⏵";
+            if(exp.den == 2){
+                out += "⁜frac⏴1⏵⏴⁜sqrt⏴";
+                appendTypeset(out, n.lhs, ctx);
+                out += "⏵⏵";
+            }else{
+                out += "⁜frac⏴1⏵⏴⁜nrt⏴";
+                write_native_int(out, exp.den);
+                out += "⏵⏴";
+                appendTypeset(out, n.lhs, ctx);
+                out += "⏵⏵";
+            }
         }
     }else{
         ctx.prec = PrecPow;
         appendTypeset(out, n.lhs, ctx);
-        if(exp_is_positive) out += "⁜^⏴";
+        if constexpr (exp_is_positive) out += "⁜^⏴";
         else out += "⁜^⏴-";
         ctx.prec = PrecNone;
         write_native_rational<true>(out, exp);
@@ -204,6 +205,7 @@ static void naryAppendTypeset(std::string& out, const Metadata& node, TypesetCon
     appendTypeset(out, n.front(), ctx);
     for(const auto kid : n.kidsFrom2nd()){
         out += separator;
+        // TODO: passes is_term = true for TypeLogicalAnd / TypeLogicalOr, not just TypeScalarAdd
         appendTypeset<true>(out, *kid, ctx);
     }
 
