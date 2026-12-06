@@ -14,6 +14,8 @@
 
 #include <algorithm>
 
+// EVENTUALLY: this implementation is messy; clean it up
+
 namespace KiCAS2 {
 
 using namespace Node;

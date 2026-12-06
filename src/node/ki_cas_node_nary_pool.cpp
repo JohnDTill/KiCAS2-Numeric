@@ -3,6 +3,7 @@
 #include "ki_cas_node_scratch_space.h"
 
 #include <cassert>
+#include <limits>
 
 namespace KiCAS2 {
 
