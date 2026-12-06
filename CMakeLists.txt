@@ -53,6 +53,7 @@ set(SRC_FILES
     ${INC}/numeric/ki_cas_native_float.h
     ${SRC}/numeric/ki_cas_native_integer.cpp
     ${INC}/numeric/ki_cas_native_integer.h
+    ${SRC}/numeric/ki_cas_native_powers_of_ten.h
     ${SRC}/numeric/ki_cas_native_rational.cpp
     ${INC}/numeric/ki_cas_native_rational.h
     ${SRC}/printing/ki_cas_printer.cpp

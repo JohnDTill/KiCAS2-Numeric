@@ -1,6 +1,7 @@
 #include "ki_cas_native_rational.h"
 
 #include "ki_cas_native_integer.h"
+#include "ki_cas_native_powers_of_ten.h"
 #include <bit>
 #include <cassert>
 #include <cstdint>
@@ -107,32 +108,6 @@ void write_native_rational(std::string& str, NativeRational val) {
 }
 template void write_native_rational<false>(std::string&, NativeRational);
 template void write_native_rational<true>(std::string&, NativeRational);
-
-constexpr uint64_t powers_of_ten[] = {
-    1,
-    10,
-    100,
-    1000,
-    10000,
-    100000,
-    1000000,
-    10000000,
-    100000000,
-    1000000000uLL,
-    10000000000uLL,
-    100000000000uLL,
-    1000000000000uLL,
-    10000000000000uLL,
-    100000000000000uLL,
-    1000000000000000uLL,
-    10000000000000000uLL,
-    100000000000000000uLL,
-    1000000000000000000uLL,
-    10000000000000000000uLL,
-};
-
-// Check this rather than specify it to make sure the macro worked
-static_assert(sizeof(powers_of_ten)/sizeof(uint64_t) == std::numeric_limits<uint64_t>::digits10+1);
 
 constexpr uint64_t powers_of_five[] = {
     1,

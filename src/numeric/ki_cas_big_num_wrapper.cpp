@@ -3,6 +3,7 @@
 #include <cassert>
 #include <cstring>
 #include "ki_cas_native_integer.h"
+#include "ki_cas_native_powers_of_ten.h"
 #include "ki_cas_native_rational.h"
 #include <limits>
 
@@ -15,36 +16,8 @@
 
 namespace KiCAS2 {
 
-constexpr size_t powers_of_ten[] = {
-    1,
-    10,
-    100,
-    1000,
-    10000,
-    100000,
-    1000000,
-    10000000,
-    100000000,
-    1000000000uLL,
-#if SIZE_MAX > 0xFFFFFFFFULL  // 64-bit
-    10000000000,
-    100000000000,
-    1000000000000,
-    10000000000000,
-    100000000000000,
-    1000000000000000,
-    10000000000000000,
-    100000000000000000,
-    1000000000000000000,
-    10000000000000000000uLL,
-#endif
-};
-
 void fmpz_10_pow_ui(fmpz_t f, ulong rhs) {
-    // Check this rather than specify it to make sure the macro worked
-    static_assert(sizeof(powers_of_ten)/sizeof(size_t) == std::numeric_limits<size_t>::digits10+1);
-
-    if(rhs <= std::numeric_limits<size_t>::digits10) [[likely]] {
+    if(rhs <= std::numeric_limits<uint64_t>::digits10) [[likely]] {
         const uint64_t val = powers_of_ten[rhs];
         if constexpr (sizeof(uint64_t) == sizeof(mp_limb_t)){
             fmpz_init_set_ui(f, val);
@@ -402,7 +375,7 @@ fmpz fmpz_from_scientific_str(std::string_view str) {
         fmpz_mul(&lhs, &lhs, &tenPower);
         fmpz_clear(&tenPower);
     }else{
-        fmpz_mul_ui(&lhs, &lhs, powers_of_ten[exp]);;
+        fmpz_mul_ui(&lhs, &lhs, static_cast<ulong>(powers_of_ten[exp]));
     }
 
     return lhs;
