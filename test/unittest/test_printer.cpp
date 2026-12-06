@@ -139,7 +139,7 @@ TEST_CASE( "Multiplication sign handling" ){
     }
 }
 
-TEST_CASE( "Multiplication precendece" ){
+TEST_CASE( "Multiplication precedence" ){
     std::string out;
     NodePool pool;
 
@@ -288,7 +288,7 @@ TEST_CASE( "Power" ) {
     // }
 }
 
-TEST_CASE( "Power precendece" ){
+TEST_CASE( "Power precedence" ){
     std::string out;
     NodePool pool;
 

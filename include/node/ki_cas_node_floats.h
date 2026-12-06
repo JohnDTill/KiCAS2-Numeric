@@ -41,7 +41,7 @@ public:
     static const FloatNode& createFloat(FloatingPoint val, NodePool& pool);
     static const Metadata& memoiseFloat(FloatingPoint val, NodePool& pool);
     static const Metadata& memoiseFloatNodeWithCopy(const FloatNode& node, NodePool& pool);
-    static const Metadata& memoiseFloatNodeNoCopyFromSamePool(const FloatNode& node, NodePool& pool);
+    static const Metadata& memoiseFloatNodeFromSamePoolWithOwnership(const FloatNode& node, NodePool& pool);
 };
 
 }

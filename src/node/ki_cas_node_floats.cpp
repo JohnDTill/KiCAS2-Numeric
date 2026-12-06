@@ -26,7 +26,7 @@ const Metadata& Float::memoiseFloatNodeWithCopy(const FloatNode& node, NodePool&
     return createFloat(node.payload, pool);
 }
 
-const Metadata& Float::memoiseFloatNodeNoCopyFromSamePool(const FloatNode& node, NodePool& pool) {
+const Metadata& Float::memoiseFloatNodeFromSamePoolWithOwnership(const FloatNode& node, NodePool& pool) {
     ASSERT(pool.containsNode(node));
 
     // No point in memoising floats
