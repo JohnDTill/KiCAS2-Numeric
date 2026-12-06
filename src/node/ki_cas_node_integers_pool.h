@@ -29,18 +29,12 @@ struct NativeIntHash {
 };
 
 struct NativeIntEquality {
-    using is_transparent = void;
-
     bool operator()(const NativeIntegerNode* a, const NativeIntegerNode* b) const noexcept {
         return a->payload == b->payload && a->metadata.type == b->metadata.type;
     }
 
     bool operator()(const NativeIntegerNode* a, NativeIntKey b) const noexcept {
         return a->payload == b.payload && a->metadata.type == b.type;
-    }
-
-    bool operator()(NativeIntKey a, const NativeIntegerNode* b) const noexcept {
-        return a.payload == b->payload && a.type == b->metadata.type;
     }
 };
 
@@ -65,9 +59,6 @@ struct mpzEquality {
     }
     bool operator()(const BigIntegerNode* a, const __mpz_struct* b) const NOEXCEPT_IN_RELEASE {
         return (*this)(&a->payload, b);
-    }
-    bool operator()(const __mpz_struct* a, const BigIntegerNode* b) const NOEXCEPT_IN_RELEASE {
-        return (*this)(a, &b->payload);
     }
 };
 

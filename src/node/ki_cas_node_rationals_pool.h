@@ -5,8 +5,6 @@
 #include "ki_cas_node_set.h"
 #include "ki_cas_test_hooks.h"
 
-#include <flint/fmpq.h>
-
 namespace KiCAS2 {
 
 namespace Node {
@@ -31,8 +29,6 @@ struct NativeRatHash {
 };
 
 struct NativeRatEquality {
-    using is_transparent = void;
-
     bool operator()(const NativeRationalNode* a, const NativeRationalNode* b) const noexcept {
         return a->payload.num == b->payload.num && a->payload.den == b->payload.den
             && a->metadata.type == b->metadata.type;
@@ -41,11 +37,6 @@ struct NativeRatEquality {
     bool operator()(const NativeRationalNode* a, NativeRatKey b) const noexcept {
         return a->payload.num == b.payload.num && a->payload.den == b.payload.den
             && a->metadata.type == b.type;
-    }
-
-    bool operator()(NativeRatKey a, const NativeRationalNode* b) const noexcept {
-        return a.payload.num == b->payload.num && a.payload.den == b->payload.den
-            && a.type == b->metadata.type;
     }
 };
 
@@ -71,9 +62,6 @@ struct mpqEquality {
     }
     bool operator()(const BigRationalNode* a, const __mpq_struct* b) const NOEXCEPT_IN_RELEASE {
         return (*this)(&a->payload, b);
-    }
-    bool operator()(const __mpq_struct* a, const BigRationalNode* b) const NOEXCEPT_IN_RELEASE {
-        return (*this)(a, &b->payload);
     }
 };
 

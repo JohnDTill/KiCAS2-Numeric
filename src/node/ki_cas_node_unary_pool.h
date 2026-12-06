@@ -34,18 +34,12 @@ struct UnaryHash {
 };
 
 struct UnaryEquality {
-    using is_transparent = void;
-
     bool operator()(const UnaryNode* a, const UnaryNode* b) const noexcept {
         return a->metadata.type == b->metadata.type && &a->child == &b->child;
     }
 
     bool operator()(const UnaryNode* a, UnaryNodeKey b) const noexcept {
         return a->metadata.type == b.type && &a->child == &b.child;
-    }
-
-    bool operator()(UnaryNodeKey a, const UnaryNode* b) const noexcept {
-        return a.type == b->metadata.type && &a.child == &b->child;
     }
 };
 

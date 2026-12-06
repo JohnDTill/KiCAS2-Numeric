@@ -58,9 +58,6 @@ struct NaryEqualityOrdered {
     bool operator()(const NaryNode* a, NaryNodeKey b) const NOEXCEPT_IN_RELEASE {
         return (*this)(NaryNodeKey{a->metadata.type, std::span(a->args, a->nargs)}, b);
     }
-    bool operator()(NaryNodeKey a, const NaryNode* b) const NOEXCEPT_IN_RELEASE {
-        return (*this)(a, NaryNodeKey{b->metadata.type, std::span(b->args, b->nargs)});
-    }
 };
 
 struct NaryHashUnordered {
@@ -92,9 +89,6 @@ struct NaryEqualityUnordered {
     bool operator()(const NaryNode* a, NaryNodeKey b) const {
         return (*this)(NaryNodeKey{a->metadata.type, a->kids()}, b);
     }
-    bool operator()(NaryNodeKey a, const NaryNode* b) const {
-        return (*this)(a, NaryNodeKey{b->metadata.type, b->kids()});
-    }
 };
 
 #ifdef SUPPORT_NONUNIQUE_UNSORTED
@@ -112,9 +106,6 @@ struct NaryEqualityUnorderedNonunique {
     }
     bool operator()(const NaryNode* a, NaryNodeKey b) const {
         return (*this)(NaryNodeKey{a->metadata.type, a->kids()}, b);
-    }
-    bool operator()(NaryNodeKey a, const NaryNode* b) const {
-        return (*this)(a, NaryNodeKey{b->metadata.type, b->kids()});
     }
 };
 #endif

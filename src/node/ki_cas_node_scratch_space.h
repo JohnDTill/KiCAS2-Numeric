@@ -1,18 +1,7 @@
 #ifndef KI_CAS_NODE_SCRATCH_SPACE_H
 #define KI_CAS_NODE_SCRATCH_SPACE_H
 
-#include "ki_cas_node_integers_pool.h"
-#include "ki_cas_node_rationals_pool.h"
-#include "ki_cas_node_unary_pool.h"
-#include "ki_cas_node_binary_pool.h"
-#include "ki_cas_node_nary_pool.h"
-
-#include <array>
-#include <memory_resource>
-
-#ifndef NDEBUG
-#include <vector>
-#endif
+#include <cstdint>
 
 namespace KiCAS2 {
 

@@ -35,18 +35,12 @@ struct BinaryHash {
 };
 
 struct BinaryEquality {
-    using is_transparent = void;
-
     bool operator()(const BinaryNode* a, const BinaryNode* b) const noexcept {
         return a->metadata.type == b->metadata.type && &a->lhs == &b->lhs && &a->rhs == &b->rhs;
     }
 
     bool operator()(const BinaryNode* a, BinaryNodeKey b) const noexcept {
         return a->metadata.type == b.type && &a->lhs == &b.lhs && &a->rhs == &b.rhs;
-    }
-
-    bool operator()(BinaryNodeKey a, const BinaryNode* b) const noexcept {
-        return a.type == b->metadata.type && &a.lhs == &b->lhs && &a.rhs == &b->rhs;
     }
 };
 

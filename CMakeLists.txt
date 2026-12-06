@@ -18,7 +18,6 @@ set(SRC_FILES
     ${SRC}/arch_macros.h
     ${SRC}/node/ki_cas_node_binary.cpp
     ${INC}/node/ki_cas_node_binary.h
-    ${SRC}/node/ki_cas_node_binary_pool.cpp
     ${SRC}/node/ki_cas_node_binary_pool.h
     ${SRC}/node/ki_cas_node_floats.cpp
     ${INC}/node/ki_cas_node_floats.h
@@ -35,17 +34,14 @@ set(SRC_FILES
     ${SRC}/node/ki_cas_node_set.h
     ${SRC}/node/ki_cas_node_rationals.cpp
     ${INC}/node/ki_cas_node_rationals.h
-    ${SRC}/node/ki_cas_node_rationals_pool.cpp
     ${SRC}/node/ki_cas_node_rationals_pool.h
     ${SRC}/node/ki_cas_node_scratch_space.h
-    ${SRC}/node/ki_cas_node_stack.cpp
     ${SRC}/node/ki_cas_node_stack.h
     ${SRC}/node/ki_cas_node_symbol.cpp
     ${INC}/node/ki_cas_node_symbol.h
     ${INC}/node/ki_cas_node_template.h
     ${SRC}/node/ki_cas_node_unary.cpp
     ${INC}/node/ki_cas_node_unary.h
-    ${SRC}/node/ki_cas_node_unary_pool.cpp
     ${SRC}/node/ki_cas_node_unary_pool.h
     ${SRC}/numeric/ki_cas_big_num_wrapper.cpp
     ${INC}/numeric/ki_cas_big_num_wrapper.h
