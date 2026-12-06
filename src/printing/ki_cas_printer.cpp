@@ -195,7 +195,7 @@ struct FixedString {
     }
 };
 
-template<Precedence prec, FixedString separator>
+template<Precedence prec, FixedString separator, bool is_term>
 static void naryAppendTypeset(std::string& out, const Metadata& node, TypesetContext ctx) {
     const bool wrap = ctx.prec > prec;
     ctx.prec = prec;
@@ -205,8 +205,7 @@ static void naryAppendTypeset(std::string& out, const Metadata& node, TypesetCon
     appendTypeset(out, n.front(), ctx);
     for(const auto kid : n.kidsFrom2nd()){
         out += separator;
-        // TODO: passes is_term = true for TypeLogicalAnd / TypeLogicalOr, not just TypeScalarAdd
-        appendTypeset<true>(out, *kid, ctx);
+        appendTypeset<is_term>(out, *kid, ctx);
     }
 
     if(wrap) out += ')';
@@ -231,11 +230,11 @@ static void appendTypeset(std::string& out, const Metadata& node, TypesetContext
         case TypeLiteralFalse: out += "False"; break;
         case TypeLiteralTrue: out += "True"; break;
         case TypeLiteralPi: out += "π"; break;
-        case TypeLogicalAnd: naryAppendTypeset<PrecAnd, "∧">(out, node, ctx); break;
+        case TypeLogicalAnd: naryAppendTypeset<PrecAnd, "∧", false>(out, node, ctx); break;
         case TypeLogicalNot: notAppendTypeset(out, node, ctx); break;
-        case TypeLogicalOr: naryAppendTypeset<PrecOr, " ∨ ">(out, node, ctx); break;
+        case TypeLogicalOr: naryAppendTypeset<PrecOr, " ∨ ", false>(out, node, ctx); break;
         case TypeRatBig: bigratAppendTypeset<is_term>(out, node); break;
-        case TypeScalarAdd: naryAppendTypeset<PrecAdd, " + ">(out, node, ctx); break;
+        case TypeScalarAdd: naryAppendTypeset<PrecAdd, " + ", true>(out, node, ctx); break;
         case TypeScalarMul: multiplicationAppendTypeset<is_term>(out, node, ctx); break;
         case TypeScalarPower: powerAppendTypeset(out, node, ctx); break;
         case TypeSymbol: out += SymbolNode::downcast(node).str; break;
