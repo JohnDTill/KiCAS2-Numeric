@@ -300,7 +300,7 @@ static inline void copy(char* dest, std::string_view str) noexcept {
     for(const char ch : str) *dest++ = ch;
 }
 
-bool ckd_strdecimal2rat_times10toPos(NativeRational* result, std::string_view str, uint64_t power) noexcept {
+static bool ckd_strdecimal2rat_times10toPos(NativeRational* result, std::string_view str, uint64_t power) noexcept {
     const uint64_t decimal_index = str.find('.');
     if(decimal_index == std::string::npos){
         result->den = 1;
@@ -403,7 +403,7 @@ static bool ckd_strinteger2rat_times10toNeg(NativeRational* result, std::string_
     }
 }
 
-bool ckd_strdecimal2rat_times10toNeg(NativeRational* result, std::string_view str, uint64_t power) noexcept {
+static bool ckd_strdecimal2rat_times10toNeg(NativeRational* result, std::string_view str, uint64_t power) noexcept {
     const uint64_t decimal_index = str.find('.');
     if(decimal_index == std::string::npos) return ckd_strinteger2rat_times10toNeg(result, str, power);
 
