@@ -17,11 +17,11 @@ const Metadata& logicalNot(const Metadata& arg, NodePool& pool) {
     }
 }
 
-#define FRAME_RETURN(x) { \
+#define FRAME_RETURN(x) do { \
     const Metadata& ans = x; \
     stack.popFrame(); \
     return ans; \
-}
+} while (0);
 
 const Metadata& logicalAnd(NodeStack& stack, NodePool& pool) {
     // Annihilator rule: any condition being FALSE makes the OR expression FALSE
@@ -49,6 +49,7 @@ const Metadata& logicalAnd(NodeStack& stack, NodePool& pool) {
     //     default: FRAME_RETURN(memoiseUnorderedNary(OP_AND, frameData(), frameNargs()));
     //     }
 
+    FRAME_RETURN(TRUE);
 }
 
 // const Metadata& logicalOr(NodeStack& stack, NodePool& pool) {

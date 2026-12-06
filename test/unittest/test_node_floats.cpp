@@ -19,17 +19,17 @@ TEST_CASE( "Basic float" ) {
 
     REQUIRE(FloatNode::downcast(Float::memoiseFloat(val, pool)).payload == val);
     REQUIRE(FloatNode::downcast(Float::memoiseFloatNodeWithCopy(node, pool)).payload == val);
-    REQUIRE(FloatNode::downcast(Float::memoiseFloatNodeNoCopyFromSamePool(node, pool)).payload == val);
+    REQUIRE(FloatNode::downcast(Float::memoiseFloatNodeFromSamePoolWithOwnership(node, pool)).payload == val);
 }
 
-TEST_CASE( "memoiseFloatNodeNoCopyFromSamePool" ) {
+TEST_CASE( "memoiseFloatNodeFromSamePoolWithOwnership" ) {
     NodePool pool1;
     const FloatingPoint val = 2.5;
     const auto& node = Float::createFloat(val, pool1);
-    REQUIRE(&FloatNode::downcast(Float::memoiseFloatNodeNoCopyFromSamePool(node, pool1)) == &node);
+    REQUIRE(&FloatNode::downcast(Float::memoiseFloatNodeFromSamePoolWithOwnership(node, pool1)) == &node);
 
     #ifndef NDEBUG
     NodePool pool2;
-    REQUIRE_THROWS(Float::memoiseFloatNodeNoCopyFromSamePool(node, pool2));
+    REQUIRE_THROWS(Float::memoiseFloatNodeFromSamePoolWithOwnership(node, pool2));
     #endif
 }

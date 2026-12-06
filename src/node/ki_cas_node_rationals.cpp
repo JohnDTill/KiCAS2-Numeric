@@ -15,7 +15,7 @@ const NativeRationalNode& Rational::createRationalNoMemoise(NativeRational val, 
     ASSERT(!isStaticallyMemoised(val));
     ASSERT(val.den != 0);
 
-    void* ptr = pool.mem.allocate(sizeof(NativeRationalNode));
+    void* ptr = pool.mem.allocate(sizeof(NativeRationalNode), alignof(NativeRationalNode));
     constexpr Type type = is_positive ? TypeRatNativePos : TypeRatNativeNeg;
     const NativeRationalNode& node = *new (ptr) NativeRationalNode(pool.num_nodes++, val, type);
     REGISTER_NODE(pool, node);
@@ -29,13 +29,13 @@ template<bool make_copy>
 const BigRationalNode& Rational::createRat(__mpq_struct val, NodePool& pool) {
     ASSERT(mpz_cmp_ui(&val._mp_den, 0) != 0);
 
-    if(make_copy){
+    if constexpr (make_copy){
         __mpq_struct copy = { 0 };
         mpq_set(&copy, &val);
         val = copy;
     }
 
-    void* ptr = pool.mem.allocate(sizeof(BigRationalNode));
+    void* ptr = pool.mem.allocate(sizeof(BigRationalNode), alignof(BigRationalNode));
     BigRationalNode& node = *new (ptr) BigRationalNode(pool.num_nodes++, val);
     REGISTER_NODE(pool, node);
 
@@ -79,19 +79,20 @@ static constexpr size_t mp_limbs_in_u64 = sizeof(uint64_t) / sizeof(mp_limb_t);
 template<bool make_copy>
 const Metadata& Rational::memoiseRat(__mpq_struct val, NodePool& pool) {
     ASSERT(mpz_cmp_ui(&val._mp_den, 0) != 0);
+    ASSERT(mpz_sgn(&val._mp_den) >= 0);  // Canonical sign
 
     if(std::abs(val._mp_num._mp_size) <= mp_limbs_in_u64 &&
        val._mp_den._mp_size <= mp_limbs_in_u64){
         const NativeRational nat(mpz_get_u64(val._mp_num), mpz_get_u64(val._mp_den));
         const bool is_positive = (val._mp_num._mp_size >= 0);
-        if(!make_copy) mpq_clear(&val);
+        if constexpr (!make_copy) mpq_clear(&val);
         return is_positive
             ? memoiseRational<true, false>(nat, pool)
             : memoiseRational<false, false>(nat, pool);
     }
 
     if(val._mp_den._mp_size == 1 && val._mp_den._mp_d[0] == 1){
-        if(make_copy){
+        if constexpr (make_copy){
             return Integer::memoiseIntWithCopy(val._mp_num, pool);
         }else{
             mpz_clear(&val._mp_den);
@@ -99,28 +100,30 @@ const Metadata& Rational::memoiseRat(__mpq_struct val, NodePool& pool) {
         }
     }
 
+    if constexpr (make_copy){
+        // Copy the data now so canonicalisation does not mutate caller data, all paths have ownership hereafter
+        __mpq_struct val2 = {{0}};
+        mpq_set(&val2, &val);
+        val = val2;
+    }
     mpq_canonicalize(&val);
 
     if(std::abs(val._mp_num._mp_size) <= mp_limbs_in_u64 &&
         val._mp_den._mp_size <= mp_limbs_in_u64){
         const bool is_pos = (val._mp_num._mp_size >= 0);
         const NativeRational nat(mpz_get_u64(val._mp_num), mpz_get_u64(val._mp_den));
-        if(!make_copy) mpq_clear(&val);
+        mpq_clear(&val);
         return is_pos
-                   ? memoiseRational<true, false>(nat, pool)
-                   : memoiseRational<false, false>(nat, pool);
+           ? memoiseRational<true, true>(nat, pool)
+           : memoiseRational<false, true>(nat, pool);
     }
 
     if(val._mp_den._mp_size == 1 && val._mp_den._mp_d[0] == 1){
-        if(make_copy){
-            return Integer::memoiseIntWithCopy(val._mp_num, pool);
-        }else{
-            mpz_clear(&val._mp_den);
-            return Integer::memoiseIntWithOwnership(val._mp_num, pool);
-        }
+        mpz_clear(&val._mp_den);
+        return Integer::memoiseIntWithOwnership(val._mp_num, pool);
     }
 
-    return memoiseRatNoReduce<make_copy>(val, pool);
+    return memoiseRatNoReduce<false>(val, pool);
 }
 template const Metadata& Rational::memoiseRat<true>(__mpq_struct val, NodePool& pool);
 template const Metadata& Rational::memoiseRat<false>(__mpq_struct val, NodePool& pool);
@@ -138,8 +141,8 @@ const BigRationalNode& Rational::memoiseRatNoReduce(__mpq_struct val, NodePool& 
 
     const auto [node, inserted] = pool.rational_manager.memoised_big.tryEmplace(
         &val, [&]() -> const BigRationalNode& { return createRat<make_copy>(val, pool); });
-    if(!inserted && !make_copy)
-        mpq_clear(&val);
+    if constexpr (!make_copy)
+        if(!inserted) mpq_clear(&val);
     return node;
 }
 template const BigRationalNode& Rational::memoiseRatNoReduce<true>(__mpq_struct val, NodePool& pool);
@@ -149,11 +152,12 @@ template<bool is_positive, bool is_val_reduced>
 const Metadata& Rational::memoiseRatNodeFromSamePoolWithOwnership(const NativeRationalNode& node, NodePool& pool) {
     ASSERT(pool.containsNode(node));
     ASSERT(node.metadata.type == (is_positive ? TypeRatNativePos : TypeRatNativeNeg));
+
+    if constexpr (!is_val_reduced)
+        return memoiseRatNodeWithCopy<is_positive, false>(node, pool);
+
     ASSERT(std::gcd(node.payload.num, node.payload.den) == 1);
     ASSERT(node.payload.den >= 2);
-
-    if(!is_val_reduced)
-        return memoiseRatNodeWithCopy<is_positive, false>(node, pool);
 
     if(isStaticallyMemoised(node.payload)) [[likely]]
         return node;
@@ -169,7 +173,7 @@ template<bool is_val_reduced>
 const Metadata& Rational::memoiseRatNodeFromSamePoolWithOwnership(const BigRationalNode& node, NodePool& pool) {
     ASSERT(pool.containsNode(node));
 
-    if(!is_val_reduced) return memoiseRatNodeWithCopy(node, pool);
+    if constexpr (!is_val_reduced) return memoiseRatNodeWithCopy(node, pool);
 
     #ifndef NDEBUG
     fmpz num = PTR_TO_COEFF(mpq_numref(&node.payload));

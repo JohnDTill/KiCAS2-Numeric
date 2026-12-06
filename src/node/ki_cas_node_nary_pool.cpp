@@ -2,6 +2,9 @@
 
 #include "ki_cas_node_scratch_space.h"
 
+#include <cassert>
+#include <limits>
+
 namespace KiCAS2 {
 
 namespace Node {
@@ -23,12 +26,17 @@ bool areArgsUnique(
 #endif
 
 bool NaryEqualityUnordered::operator()(
-    NaryNodeKey a, NaryNodeKey b) const NOEXCEPT_IN_RELEASE {
+    NaryNodeKey a, NaryNodeKey b) const {
+    if(a.type != b.type || a.kids.size() != b.kids.size()) return false;
+    if(a.kids.size() == 2)
+        return (a.kids[0] == b.kids[0] && a.kids[1] == b.kids[1])
+            || (a.kids[0] == b.kids[1] && a.kids[1] == b.kids[0]);
+
     auto& s = *scratch;
+    if(s.size() < *num_nodes) [[unlikely]] s.resize(*num_nodes);
     ASSERT(areArgsUnique(a.kids, s));
     ASSERT(areArgsUnique(b.kids, s));
 
-    if(a.type != b.type || a.kids.size() != b.kids.size()) return false;
     for(auto kid : a.kids) s[kid->index].is_visited = true;
     for(auto kid : b.kids) s[kid->index].is_visited = false;
     for(auto kid : a.kids) if(s[kid->index].is_visited) return false;
@@ -37,10 +45,19 @@ bool NaryEqualityUnordered::operator()(
 
 #ifdef SUPPORT_NONUNIQUE_UNSORTED
 bool NaryEqualityUnorderedNonunique::operator()(
-    NaryNodeKey a, NaryNodeKey b) const NOEXCEPT_IN_RELEASE {
-    auto& s = *scratch;
-
+    NaryNodeKey a, NaryNodeKey b) const {
     if(a.type != b.type || a.kids.size() != b.kids.size()) return false;
+    if(a.kids.size() == 2)
+        return (a.kids[0] == b.kids[0] && a.kids[1] == b.kids[1])
+            || (a.kids[0] == b.kids[1] && a.kids[1] == b.kids[0]);
+
+    // No overflow concerns because we'll never have that many child nodes
+    assert(a.kids.size() < std::numeric_limits<uint16_t>::max());
+    assert(b.kids.size() < std::numeric_limits<uint16_t>::max());
+
+    auto& s = *scratch;
+    if(s.size() < *num_nodes) [[unlikely]] s.resize(*num_nodes);
+
     for(auto kid : a.kids) s[kid->index].count = 0;
     for(auto kid : a.kids) s[kid->index].count++;
     for(auto kid : b.kids) s[kid->index].count--;

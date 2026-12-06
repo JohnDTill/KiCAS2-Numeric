@@ -10,7 +10,7 @@ template<Type type>
 const BinaryNode& Binary::createBinary(const Metadata& lhs, const Metadata& rhs, NodePool& pool) {
     ASSERT(isBinary(type));
 
-    void* ptr = pool.mem.allocate(sizeof(BinaryNode));
+    void* ptr = pool.mem.allocate(sizeof(BinaryNode), alignof(BinaryNode));
     const BinaryNode& node = *new (ptr) BinaryNode(pool.num_nodes++, type, lhs, rhs);
     REGISTER_NODE(pool, node);
 

@@ -68,7 +68,7 @@ TEST_CASE( "N-ary equality ordered" ){
 
 TEST_CASE( "N-ary equality unordered" ){
     NodePool p;
-    NaryEqualityUnordered eq(p.scratchSpace());
+    NaryEqualityUnordered eq(p.scratchSpace(), p.num_nodes);
 
     REQUIRE(eq(unorderedKey(test_array), unorderedKey(test_array)));
 
@@ -101,7 +101,7 @@ TEST_CASE( "N-ary equality unordered" ){
 #ifdef SUPPORT_NONUNIQUE_UNSORTED
 TEST_CASE( "N-ary equality unordered non-unique" ){
     NodePool p;
-    NaryEqualityUnorderedNonunique eq(p.scratchSpace());
+    NaryEqualityUnorderedNonunique eq(p.scratchSpace(), p.num_nodes);
 
     REQUIRE(eq(unorderedKey(test_array), unorderedKey(test_array)));
 

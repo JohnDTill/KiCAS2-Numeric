@@ -17,12 +17,12 @@ struct UnaryNode {
         : metadata(metadata), child(child) {}
 
     public: template<Type type> static constexpr UnaryNode constexprConstruct(
-            size_t node_index, const Metadata& child) noexcept {
+            uint32_t node_index, const Metadata& child) noexcept {
         DEBUG_ONLY( static_assert(isUnary(type)); )
         return UnaryNode(Metadata(node_index, type), child);
     }
 
-    UnaryNode(size_t node_index, Type type, const Metadata& child) NOEXCEPT_IN_RELEASE
+    UnaryNode(uint32_t node_index, Type type, const Metadata& child) NOEXCEPT_IN_RELEASE
         : metadata(Metadata(node_index, type)), child(child) {
         ASSERT(isUnary(type));
     }

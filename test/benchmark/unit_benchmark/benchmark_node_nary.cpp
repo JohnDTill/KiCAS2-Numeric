@@ -26,7 +26,7 @@ TEST_CASE("N-ary") {
         BENCHMARK_ADVANCED( "binary" )(Catch::Benchmark::Chronometer meter) {
             NodePool pool;
             meter.measure([&](){
-                for(fmpz i = 0; i <= 100; i++)
+                for(size_t i = 0; i <= 100; i++)
                     Nary::createNary<TypeScalarMul>(std::span(&data[i], 2), pool);
             });
         };
@@ -34,7 +34,7 @@ TEST_CASE("N-ary") {
         BENCHMARK_ADVANCED( "5 children" )(Catch::Benchmark::Chronometer meter) {
             NodePool pool;
             meter.measure([&](){
-                for(fmpz i = 0; i <= 100; i++)
+                for(size_t i = 0; i <= 100; i++)
                     Nary::createNary<TypeScalarMul>(std::span(&data[i], 5), pool);
             });
         };
@@ -42,7 +42,7 @@ TEST_CASE("N-ary") {
         BENCHMARK_ADVANCED( "25 children" )(Catch::Benchmark::Chronometer meter) {
             NodePool pool;
             meter.measure([&](){
-                for(fmpz i = 0; i <= 100; i++)
+                for(size_t i = 0; i <= 100; i++)
                     Nary::createNary<TypeScalarMul>(std::span(&data[i], 25), pool);
             });
         };
@@ -52,7 +52,7 @@ TEST_CASE("N-ary") {
         BENCHMARK_ADVANCED( "binary" )(Catch::Benchmark::Chronometer meter) {
             NodePool pool;
             meter.measure([&](){
-                for(fmpz i = 0; i <= 100; i++)
+                for(size_t i = 0; i <= 100; i++)
                     Nary::memoiseNaryOrdered<TypeMatrixMul>(std::span(&data[i], 2), pool);
                 pool.nary_manager.memoised_ordered.clear();
             });
@@ -61,7 +61,7 @@ TEST_CASE("N-ary") {
         BENCHMARK_ADVANCED( "5 children" )(Catch::Benchmark::Chronometer meter) {
             NodePool pool;
             meter.measure([&](){
-                for(fmpz i = 0; i <= 100; i++)
+                for(size_t i = 0; i <= 100; i++)
                     Nary::memoiseNaryOrdered<TypeMatrixMul>(std::span(&data[i], 5), pool);
                 pool.nary_manager.memoised_ordered.clear();
             });
@@ -70,7 +70,7 @@ TEST_CASE("N-ary") {
         BENCHMARK_ADVANCED( "25 children" )(Catch::Benchmark::Chronometer meter) {
             NodePool pool;
             meter.measure([&](){
-                for(fmpz i = 0; i <= 100; i++)
+                for(size_t i = 0; i <= 100; i++)
                     Nary::memoiseNaryOrdered<TypeMatrixMul>(std::span(&data[i], 25), pool);
                 pool.nary_manager.memoised_ordered.clear();
             });
@@ -81,7 +81,7 @@ TEST_CASE("N-ary") {
         BENCHMARK_ADVANCED( "binary" )(Catch::Benchmark::Chronometer meter) {
             NodePool pool;
             meter.measure([&](){
-                for(fmpz i = 0; i <= 100; i++)
+                for(size_t i = 0; i <= 100; i++)
                     Nary::memoiseNaryUnordered<TypeScalarMul>(std::span(&data[i], 2), pool);
                 pool.nary_manager.memoised_unordered.clear();
             });
@@ -90,7 +90,7 @@ TEST_CASE("N-ary") {
         BENCHMARK_ADVANCED( "5 children" )(Catch::Benchmark::Chronometer meter) {
             NodePool pool;
             meter.measure([&](){
-                for(fmpz i = 0; i <= 100; i++)
+                for(size_t i = 0; i <= 100; i++)
                     Nary::memoiseNaryUnordered<TypeScalarMul>(std::span(&data[i], 5), pool);
                 pool.nary_manager.memoised_unordered.clear();
             });
@@ -99,7 +99,7 @@ TEST_CASE("N-ary") {
         BENCHMARK_ADVANCED( "25 children" )(Catch::Benchmark::Chronometer meter) {
             NodePool pool;
             meter.measure([&](){
-                for(fmpz i = 0; i <= 100; i++)
+                for(size_t i = 0; i <= 100; i++)
                     Nary::memoiseNaryUnordered<TypeScalarMul>(std::span(&data[i], 25), pool);
                 pool.nary_manager.memoised_unordered.clear();
             });
@@ -111,7 +111,7 @@ TEST_CASE("N-ary") {
         BENCHMARK_ADVANCED( "binary" )(Catch::Benchmark::Chronometer meter) {
             NodePool pool;
             meter.measure([&](){
-                for(fmpz i = 0; i <= 100; i++)
+                for(size_t i = 0; i <= 100; i++)
                     Nary::memoiseNaryUnorderedNonunique<TypeScalarMul>(std::span(&data[i], 2), pool);
                 pool.nary_manager.memoised_unordered_nonunique.clear();
             });
@@ -120,7 +120,7 @@ TEST_CASE("N-ary") {
         BENCHMARK_ADVANCED( "5 children" )(Catch::Benchmark::Chronometer meter) {
             NodePool pool;
             meter.measure([&](){
-                for(fmpz i = 0; i <= 100; i++)
+                for(size_t i = 0; i <= 100; i++)
                     Nary::memoiseNaryUnorderedNonunique<TypeScalarMul>(std::span(&data[i], 5), pool);
                 pool.nary_manager.memoised_unordered_nonunique.clear();
             });
@@ -129,7 +129,7 @@ TEST_CASE("N-ary") {
         BENCHMARK_ADVANCED( "25 children" )(Catch::Benchmark::Chronometer meter) {
             NodePool pool;
             meter.measure([&](){
-                for(fmpz i = 0; i <= 100; i++)
+                for(size_t i = 0; i <= 100; i++)
                     Nary::memoiseNaryUnorderedNonunique<TypeScalarMul>(std::span(&data[i], 25), pool);
                 pool.nary_manager.memoised_unordered_nonunique.clear();
             });
@@ -140,30 +140,30 @@ TEST_CASE("N-ary") {
     SECTION("Memoise - ordered - existing"){
         BENCHMARK_ADVANCED( "binary" )(Catch::Benchmark::Chronometer meter) {
             NodePool pool;
-            for(fmpz i = 0; i <= 100; i++)
+            for(size_t i = 0; i <= 100; i++)
                 Nary::memoiseNaryOrdered<TypeMatrixMul>(std::span(&data[i], 2), pool);
             meter.measure([&](){
-                for(fmpz i = 0; i <= 100; i++)
+                for(size_t i = 0; i <= 100; i++)
                     Nary::memoiseNaryOrdered<TypeMatrixMul>(std::span(&data[i], 2), pool);
             });
         };
 
         BENCHMARK_ADVANCED( "5 children" )(Catch::Benchmark::Chronometer meter) {
             NodePool pool;
-            for(fmpz i = 0; i <= 100; i++)
+            for(size_t i = 0; i <= 100; i++)
                 Nary::memoiseNaryOrdered<TypeMatrixMul>(std::span(&data[i], 5), pool);
             meter.measure([&](){
-                for(fmpz i = 0; i <= 100; i++)
+                for(size_t i = 0; i <= 100; i++)
                     Nary::memoiseNaryOrdered<TypeMatrixMul>(std::span(&data[i], 5), pool);
             });
         };
 
         BENCHMARK_ADVANCED( "25 children" )(Catch::Benchmark::Chronometer meter) {
             NodePool pool;
-            for(fmpz i = 0; i <= 100; i++)
+            for(size_t i = 0; i <= 100; i++)
                 Nary::memoiseNaryOrdered<TypeMatrixMul>(std::span(&data[i], 25), pool);
             meter.measure([&](){
-                for(fmpz i = 0; i <= 100; i++)
+                for(size_t i = 0; i <= 100; i++)
                     Nary::memoiseNaryOrdered<TypeMatrixMul>(std::span(&data[i], 25), pool);
             });
         };
@@ -172,30 +172,30 @@ TEST_CASE("N-ary") {
     SECTION("Memoise - unordered - existing"){
         BENCHMARK_ADVANCED( "binary" )(Catch::Benchmark::Chronometer meter) {
             NodePool pool;
-            for(fmpz i = 0; i <= 100; i++)
+            for(size_t i = 0; i <= 100; i++)
                 Nary::memoiseNaryUnordered<TypeScalarMul>(std::span(&data[i], 2), pool);
             meter.measure([&](){
-                for(fmpz i = 0; i <= 100; i++)
+                for(size_t i = 0; i <= 100; i++)
                     Nary::memoiseNaryUnordered<TypeScalarMul>(std::span(&data[i], 2), pool);
             });
         };
 
         BENCHMARK_ADVANCED( "5 children" )(Catch::Benchmark::Chronometer meter) {
             NodePool pool;
-            for(fmpz i = 0; i <= 100; i++)
+            for(size_t i = 0; i <= 100; i++)
                 Nary::memoiseNaryUnordered<TypeScalarMul>(std::span(&data[i], 5), pool);
             meter.measure([&](){
-                for(fmpz i = 0; i <= 100; i++)
+                for(size_t i = 0; i <= 100; i++)
                     Nary::memoiseNaryUnordered<TypeScalarMul>(std::span(&data[i], 5), pool);
             });
         };
 
         BENCHMARK_ADVANCED( "25 children" )(Catch::Benchmark::Chronometer meter) {
             NodePool pool;
-            for(fmpz i = 0; i <= 100; i++)
+            for(size_t i = 0; i <= 100; i++)
                 Nary::memoiseNaryUnordered<TypeScalarMul>(std::span(&data[i], 25), pool);
             meter.measure([&](){
-                for(fmpz i = 0; i <= 100; i++)
+                for(size_t i = 0; i <= 100; i++)
                     Nary::memoiseNaryUnordered<TypeScalarMul>(std::span(&data[i], 25), pool);
             });
         };
@@ -205,30 +205,30 @@ TEST_CASE("N-ary") {
     SECTION("Memoise - unordered, non-unique - existing"){
         BENCHMARK_ADVANCED( "binary" )(Catch::Benchmark::Chronometer meter) {
             NodePool pool;
-            for(fmpz i = 0; i <= 100; i++)
+            for(size_t i = 0; i <= 100; i++)
                 Nary::memoiseNaryUnorderedNonunique<TypeScalarMul>(std::span(&data[i], 2), pool);
             meter.measure([&](){
-                for(fmpz i = 0; i <= 100; i++)
+                for(size_t i = 0; i <= 100; i++)
                     Nary::memoiseNaryUnorderedNonunique<TypeScalarMul>(std::span(&data[i], 2), pool);
             });
         };
 
         BENCHMARK_ADVANCED( "5 children" )(Catch::Benchmark::Chronometer meter) {
             NodePool pool;
-            for(fmpz i = 0; i <= 100; i++)
+            for(size_t i = 0; i <= 100; i++)
                 Nary::memoiseNaryUnorderedNonunique<TypeScalarMul>(std::span(&data[i], 5), pool);
             meter.measure([&](){
-                for(fmpz i = 0; i <= 100; i++)
+                for(size_t i = 0; i <= 100; i++)
                     Nary::memoiseNaryUnorderedNonunique<TypeScalarMul>(std::span(&data[i], 5), pool);
             });
         };
 
         BENCHMARK_ADVANCED( "25 children" )(Catch::Benchmark::Chronometer meter) {
             NodePool pool;
-            for(fmpz i = 0; i <= 100; i++)
+            for(size_t i = 0; i <= 100; i++)
                 Nary::memoiseNaryUnorderedNonunique<TypeScalarMul>(std::span(&data[i], 25), pool);
             meter.measure([&](){
-                for(fmpz i = 0; i <= 100; i++)
+                for(size_t i = 0; i <= 100; i++)
                     Nary::memoiseNaryUnorderedNonunique<TypeScalarMul>(std::span(&data[i], 25), pool);
             });
         };

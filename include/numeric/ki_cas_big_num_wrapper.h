@@ -45,17 +45,17 @@ void fmpz_10_pow_fmpz(fmpz_t f, const fmpz_t rhs);
 
 /// Return an overestimate of how many base10 digits are required to express the mpz_t
 inline size_t mpz_sizeinbase10upperbound(const mpz_t val) noexcept {
-    return mpz_size(val) * std::numeric_limits<mp_limb_t>::digits10;
+    return (mpz_size(val)+1) * (std::numeric_limits<mp_limb_t>::digits10 + 1);
 }
 
 /// Return an overestimate of how many base10 digits are required to express the fmpz_t
 inline size_t fmpz_sizeinbase10upperbound(const fmpz_t val) noexcept {
-    return fmpz_size(val) * std::numeric_limits<mp_limb_t>::digits10;
+    return (fmpz_size(val)+1) * (std::numeric_limits<mp_limb_t>::digits10 + 1);
 }
 
 /// Take the absolute value of an fmpq_t in place
 inline void fmpq_abs_inplace(fmpq_t val) noexcept {
-    val->num = std::abs(val->num);
+    fmpq_abs(val, val);
 }
 
 /// Set an mpz_t from a string.
@@ -97,9 +97,6 @@ template<bool typeset_fraction=false> void write_big_rational_term(std::string& 
 /// Append an fmpq to the end of the string, handling the sign to write an addition term
 template<bool typeset_fraction=false> void write_big_rational_term(std::string& str, const fmpq val);
 
-/// Append a rational to the end of the string as a decimal
-void write_big_rational_in_decimal_fmt(std::string& str, const fmpq val);
-
 /// Create an fmpq_t from a string of the form `(['0'-'9']+ '.' ['0'-'9']*) | ['0'-'9']* '.' ['0'-'9']+`..
 fmpq fmpq_from_decimal_str(std::string_view str);
 
@@ -117,7 +114,7 @@ fmpq fmpq_from_scientific_str(std::string_view str);
 /// Initialise an mpz_t from a uint64_t (handles 64-bit Windows LLP64 and 32-bit targets)
 inline void mpz_init_set_u64(mpz_t rop, uint64_t val) {
     if constexpr (sizeof(unsigned long) >= sizeof(uint64_t)) {
-        mpz_init_set_ui(rop, val);
+        mpz_init_set_ui(rop, static_cast<unsigned long>(val));
     } else if constexpr (sizeof(mp_limb_t) >= sizeof(uint64_t)) {
         mpz_init2(rop, 64);
         rop->_mp_d[0] = val;
@@ -135,12 +132,12 @@ inline uint64_t mpz_get_u64(const __mpz_struct& val) NOEXCEPT_IN_RELEASE {
     ASSERT(std::abs(val._mp_size) <= (sizeof(uint64_t)/sizeof(mp_limb_t)));
     if(val._mp_size == 0) [[unlikely]] return 0;
 
-    if(sizeof(mp_limb_t) == sizeof(uint64_t) || std::abs(val._mp_size) == 1)
+    if constexpr (sizeof(mp_limb_t) == sizeof(uint64_t))
         return val._mp_d[0];
-    else if(std::endian::native == std::endian::little)
-        return reinterpret_cast<const uint64_t*>(val._mp_d)[0];
+    else if(std::abs(val._mp_size) == 1)
+        return val._mp_d[0];
     else
-        return val._mp_d[1] | (static_cast<uint64_t>(val._mp_d[0]) << 32);
+        return val._mp_d[0] | (static_cast<uint64_t>(val._mp_d[1]) << 32);
 }
 
 #if !defined(NDEBUG) && defined(TEST_GMP_LEAKS)

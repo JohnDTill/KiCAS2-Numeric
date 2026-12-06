@@ -15,7 +15,7 @@ struct FloatNode {
     Metadata metadata;
     FloatingPoint payload;
 
-    constexpr FloatNode(size_t node_index, FloatingPoint payload) noexcept
+    constexpr FloatNode(uint32_t node_index, FloatingPoint payload) noexcept
         : metadata(Metadata(node_index, TypeFloat)), payload(payload) {}
 
     constexpr operator Metadata&() noexcept { return metadata; }
@@ -41,7 +41,7 @@ public:
     static const FloatNode& createFloat(FloatingPoint val, NodePool& pool);
     static const Metadata& memoiseFloat(FloatingPoint val, NodePool& pool);
     static const Metadata& memoiseFloatNodeWithCopy(const FloatNode& node, NodePool& pool);
-    static const Metadata& memoiseFloatNodeNoCopyFromSamePool(const FloatNode& node, NodePool& pool);
+    static const Metadata& memoiseFloatNodeFromSamePoolWithOwnership(const FloatNode& node, NodePool& pool);
 };
 
 }

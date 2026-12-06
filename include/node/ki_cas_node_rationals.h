@@ -21,13 +21,13 @@ struct NativeRationalNode {
     Metadata metadata;
     NativeRational payload;
 
-    constexpr NativeRationalNode(size_t node_index, NativeRational payload, Type type) NOEXCEPT_IN_RELEASE
+    constexpr NativeRationalNode(uint32_t node_index, NativeRational payload, Type type) NOEXCEPT_IN_RELEASE
         : metadata(Metadata(node_index, type)), payload(payload) {
         ASSERT(metadata.type == TypeRatNativePos || metadata.type == TypeRatNativeNeg);
         ASSERT(payload.den != 0);
     }
 
-    constexpr NativeRationalNode(size_t node_index, uint64_t num, uint64_t den, Type type) NOEXCEPT_IN_RELEASE
+    constexpr NativeRationalNode(uint32_t node_index, uint64_t num, uint64_t den, Type type) NOEXCEPT_IN_RELEASE
         : metadata(Metadata(node_index, type)), payload(num, den) {
         ASSERT(metadata.type == TypeRatNativePos || metadata.type == TypeRatNativeNeg);
         ASSERT(den != 0);
@@ -53,7 +53,7 @@ struct BigRationalNode {
     Metadata metadata;
     __mpq_struct payload;
 
-    constexpr BigRationalNode(size_t node_index, __mpq_struct payload) NOEXCEPT_IN_RELEASE
+    constexpr BigRationalNode(uint32_t node_index, __mpq_struct payload) NOEXCEPT_IN_RELEASE
         : metadata(Metadata(node_index, TypeRatBig)), payload(payload) {}
 
     constexpr operator Metadata&() noexcept { return metadata; }
@@ -120,7 +120,7 @@ private:
 
     template<bool is_positive>
     static constexpr const Metadata& getStaticMemoised(const NativeRational& __restrict val) NOEXCEPT_IN_RELEASE {
-        return getStaticMemoised<is_positive>(val.num, val.den);
+        return getStaticMemoised<is_positive>(static_cast<uint32_t>(val.num), static_cast<uint32_t>(val.den));
     }
 
     template<bool is_positive>
@@ -129,7 +129,7 @@ private:
     template<bool is_positive>
     static const Metadata& createRational(NativeRational val, NodePool& pool) {
         if(isStaticallyMemoised(val)) [[likely]]
-            return getStaticMemoised<is_positive>(val.num, val.den);
+            return getStaticMemoised<is_positive>(static_cast<uint32_t>(val.num), static_cast<uint32_t>(val.den));
         return createRationalNoMemoise<is_positive>(val, pool);
     }
 

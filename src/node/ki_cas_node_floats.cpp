@@ -9,7 +9,7 @@ namespace KiCAS2 {
 namespace Node {
 
 const FloatNode& Float::createFloat(FloatingPoint val, NodePool& pool) {
-    void* ptr = pool.mem.allocate(sizeof(FloatNode));
+    void* ptr = pool.mem.allocate(sizeof(FloatNode), alignof(FloatNode));
     const FloatNode& node = *new (ptr) FloatNode(pool.num_nodes++, val);
     REGISTER_NODE(pool, node);
 
@@ -26,7 +26,7 @@ const Metadata& Float::memoiseFloatNodeWithCopy(const FloatNode& node, NodePool&
     return createFloat(node.payload, pool);
 }
 
-const Metadata& Float::memoiseFloatNodeNoCopyFromSamePool(const FloatNode& node, NodePool& pool) {
+const Metadata& Float::memoiseFloatNodeFromSamePoolWithOwnership(const FloatNode& node, NodePool& pool) {
     ASSERT(pool.containsNode(node));
 
     // No point in memoising floats

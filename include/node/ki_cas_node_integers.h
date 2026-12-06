@@ -18,7 +18,7 @@ struct NativeIntegerNode {
     Metadata metadata;
     uint64_t payload;
 
-    constexpr NativeIntegerNode(size_t node_index, uint64_t payload, Type type) NOEXCEPT_IN_RELEASE
+    constexpr NativeIntegerNode(uint32_t node_index, uint64_t payload, Type type) NOEXCEPT_IN_RELEASE
         : metadata(Metadata(node_index, type)), payload(payload) {
         ASSERT(metadata.type == TypeIntNativePos
                || metadata.type == TypeIntNativeNeg
@@ -49,7 +49,7 @@ struct BigIntegerNode {
     Metadata metadata;
     __mpz_struct payload;
 
-    constexpr BigIntegerNode(size_t node_index, __mpz_struct payload) NOEXCEPT_IN_RELEASE
+    constexpr BigIntegerNode(uint32_t node_index, __mpz_struct payload) NOEXCEPT_IN_RELEASE
         : metadata(Metadata(node_index, TypeIntBig)), payload(payload) {}
 
     constexpr operator Metadata&() noexcept { return metadata; }
@@ -210,37 +210,33 @@ public:
         return memoiseInt<false, false>(val, pool);
     }
 
-    /// Memoise a positive integer mode, making a copy if the node is not already memoised.
+    /// Memoise a positive integer node, making a copy if the node is not already memoised.
     /// This is useful if the original node is not part of the pool.
     static const NativeIntegerNode& memoisePositiveIntNodeWithCopy(const NativeIntegerNode& node, NodePool& pool) {
         return memoiseIntNodeWithCopy<true>(node, pool);
     }
 
-    /// Memoise a negative integer mode, making a copy if the node is not already memoised.
+    /// Memoise a negative integer node, making a copy if the node is not already memoised.
     /// This is useful if the original node is not part of the pool.
     static const NativeIntegerNode& memoiseNegativeIntNodeWithCopy(const NativeIntegerNode& node, NodePool& pool) {
         return memoiseIntNodeWithCopy<false>(node, pool);
     }
 
-    /// Memoise a positive integer mode, making the node canonical if is not already memoised.
+    /// Memoise a positive integer node, making the node canonical if is not already memoised.
     /// The node should be owned by the pool.
     static const NativeIntegerNode& memoisePositiveIntNodeFromSamePoolWithOwnership(const NativeIntegerNode& node, NodePool& pool) {
         return memoiseIntNodeFromSamePoolWithOwnership<true>(node, pool);
     }
 
-    /// Memoise a negative integer mode, making the node canonical if is not already memoised.
+    /// Memoise a negative integer node, making the node canonical if is not already memoised.
     /// The node should be owned by the pool.
     static const NativeIntegerNode& memoiseNegativeIntNodeFromSamePoolWithOwnership(const NativeIntegerNode& node, NodePool& pool) {
         return memoiseIntNodeFromSamePoolWithOwnership<false>(node, pool);
     }
 
-    /// Memoise an integer mode, making a copy if the node is not already memoised.
+    /// Memoise an integer node, making a copy if the node is not already memoised.
     /// This is useful if the original node is not part of the pool.
     static const Metadata& memoiseIntNodeWithCopy(const BigIntegerNode& node, NodePool& pool);
-
-    /// Memoise an integer mode, making the node canonical if is not already memoised.
-    /// The node should be owned by the pool.
-    static const Metadata& memoiseIntNodeFromSamePoolWithOwnership(const BigIntegerNode& node, NodePool& pool);
 };
 
 static_assert(Integer::getStaticMemoisedPositive(3).payload == 3);

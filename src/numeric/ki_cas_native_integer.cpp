@@ -17,7 +17,7 @@ namespace KiCAS2 {
 bool ckd_add(uint64_t* result, uint64_t a, uint64_t b) noexcept {
 #if __cplusplus >= 202302L
     return std::ckd_add(result, a, b);
-#elif defined(__clang__)
+#elif defined(__clang__) || defined(__GNUC__)
     return __builtin_add_overflow(a, b, result);
 #else
     *result = a + b;
@@ -28,7 +28,7 @@ bool ckd_add(uint64_t* result, uint64_t a, uint64_t b) noexcept {
 bool ckd_mul(uint64_t* result, uint64_t a, uint64_t b) noexcept {
 #if __cplusplus >= 202302L
     return std::ckd_mul(result, a, b);
-#elif defined(__clang__)
+#elif defined(__clang__) || defined(__GNUC__)
     return __builtin_mul_overflow(a, b, result);
 #else
     *result = a * b;
@@ -74,32 +74,25 @@ bool ckd_nrt(uint64_t* result, uint64_t arg, uint64_t power) noexcept {
 
     // EVENTUALLY: it would be nice if we could rely on the tolerance only,
     //             but the search space to confirm no impure roots is enormous.
-    return knownfit_pow(*result, power) != arg;
-}
+    uint64_t check;
 
-static uint64_t ckd_pow_helper(bool& overflowed, uint64_t base, uint64_t power) noexcept {
-    if (power == 0) return 1;
-    if (power == 1) return base;
-
-    const uint64_t tmp = ckd_pow_helper(overflowed, base, power/2);
-    if(overflowed) return 0;
-
-    uint64_t result;
-    if(power%2 == 0){
-        overflowed = ckd_mul(&result, tmp, tmp);
-    }else{
-        overflowed = ckd_mul(&result, tmp, tmp);
-        if(!overflowed) overflowed = ckd_mul(&result, base, result);
-    }
-
-    return result;
+    return ckd_pow(&check, *result, power) || (check != arg);
 }
 
 bool ckd_pow(uint64_t* result, uint64_t base, uint64_t power) noexcept {
     assert(base != 0 || power != 0);  // 0^0 is not generally defined
-    bool overflowed = false;
-    *result = ckd_pow_helper(overflowed, base, power);
-    return overflowed;
+    uint64_t acc = 1;
+    while (power > 0) {
+        if (power & 1) {
+            if (ckd_mul(&acc, acc, base)) return true;
+        }
+        power >>= 1;
+        if (power > 0) {
+            if (ckd_mul(&base, base, base)) return true;
+        }
+    }
+    *result = acc;
+    return false;
 }
 
 uint64_t knownfit_pow(uint64_t base, uint64_t power) noexcept {

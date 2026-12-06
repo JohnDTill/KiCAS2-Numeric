@@ -16,7 +16,7 @@ struct SymbolNode {
     const std::string_view str;
     size_t id;
 
-    constexpr SymbolNode(size_t node_index, const std::string_view& str, size_t id=0) noexcept
+    constexpr SymbolNode(uint32_t node_index, const std::string_view& str, size_t id=0) noexcept
         : metadata(Metadata(node_index, TypeSymbol)), str(str), id(id) {}
 
     constexpr operator Metadata&() noexcept { return metadata; }
